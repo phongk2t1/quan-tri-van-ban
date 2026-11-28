@@ -60,13 +60,17 @@ td.ty{min-width:320px}
   <div class="the dang-nhap" id="manDangNhap">
     <h2 style="margin-top:0">Đăng nhập trang quản trị</h2>
     <p class="mo">Trang này chỉ để xem, theo dõi, báo cáo. Xử lý văn bản vẫn làm trên ứng dụng ở máy tính.</p>
-    <label for="url">Địa chỉ ứng dụng web Apps Script</label>
-    <input id="url" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
-    <label for="ma">Mã truy cập (MA_XEM)</label>
+    <form id="fDN">
+    <label for="ten">Tên đăng nhập</label>
+    <input id="ten" autocomplete="username" spellcheck="false">
+    <label for="ma">Mật khẩu</label>
     <input id="ma" type="password" autocomplete="current-password">
-    <label style="display:flex;gap:6px;align-items:center;font-weight:400;color:var(--chu)"><input type="checkbox" id="nho" style="width:auto;margin:0"> Nhớ mã trên máy này (chỉ dùng trên máy riêng)</label>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:400;color:var(--chu)"><input type="checkbox" id="nho" style="width:auto;margin:0"> Giữ đăng nhập trên máy này (6 giờ, chỉ dùng trên máy riêng)</label>
+    <details class="mo" style="margin-bottom:10px"><summary>Nâng cao: máy chủ dữ liệu</summary>
+      <input id="url" spellcheck="false" style="margin-top:8px" placeholder="https://script.google.com/macros/s/.../exec"></details>
     <div class="loi" id="loiDN"></div>
-    <button class="btn chinh" onclick="dangNhap()">Đăng nhập</button>
+    <button class="btn chinh" id="nutDN">Đăng nhập</button>
+    </form>
   </div>
 
   <div id="manChinh" class="an">
@@ -95,7 +99,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const kho = {  // trình duyệt chặn bộ nhớ (chế độ riêng tư) thì vẫn chạy, chỉ không nhớ
   doc(k){ try{ return localStorage.getItem(k) || sessionStorage.getItem(k) || ""; }catch(e){ return ""; } },
-  ghi(k, v, lau){ try{ (lau ? localStorage : sessionStorage).setItem(k, v); }catch(e){} },
+  ghi(k, v, lau){ try{ localStorage.removeItem(k); sessionStorage.removeItem(k); (lau ? localStorage : sessionStorage).setItem(k, v); }catch(e){} },
   xoa(k){ try{ localStorage.removeItem(k); sessionStorage.removeItem(k); }catch(e){} }
 };
 // Trạng thái đã xong việc → không tính quá hạn
@@ -105,6 +109,8 @@ const COT_HIEN = {
   PHAN_PHOI: ["Số hiệu", "Trích yếu", "Cơ quan gửi", "Ngày văn bản", "Độ khẩn", "Chủ trì", "Phối hợp", "Hạn xử lý", "Trạng thái", "Chuyển lúc"]
 };
 const COT_NGAY = {VAN_BAN: "Ngày đến", PHAN_PHOI: "Ngày văn bản"};
+// Máy chủ dữ liệu mặc định (Apps Script «Quản trị văn bản»). Đơn vị khác: đổi ở «Nâng cao» khi đăng nhập.
+const URL_MAC_DINH = "https://script.google.com/macros/s/AKfycbyLNIpyMUpTcGeQdkrIdJtdESsVf9RbZATXyAX9WY507s-yg07VUJ2HFjRQUsoDPc5wZQ/exec";
 let DL = null, BANG = "VAN_BAN", SAP_XEP = {cot: "Hạn xử lý", tang: true};
 
 function ngay(s){  // nhận dd/mm/yyyy, yyyy-mm-dd, yyyy-mm-dd hh:mm:ss
@@ -121,31 +127,50 @@ function tinhHan(r){  // "qh" | "sap" | "xong" | ""
   return con < 0 ? "qh" : con <= 3 ? "sap" : "";
 }
 
-async function goi(url, ma){
-  const r = await fetch(url, {method: "POST", body: JSON.stringify({hanh_dong: "xem", ma}), redirect: "follow"});
-  const d = await r.json();
-  if(d.loi) throw new Error(d.loi);
-  return d;
+// Mật khẩu không bao giờ rời trình duyệt: chỉ gửi khoá PBKDF2 (giống khoa_mat_khau() trong app/dang_nhap.py)
+async function khoaMatKhau(ten, mk){
+  const enc = new TextEncoder();
+  const k = await crypto.subtle.importKey("raw", enc.encode(mk), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt: enc.encode("tro-ly-van-ban|" + ten.trim().toLowerCase()), iterations: 200000}, k, 256);
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
-async function dangNhap(){
-  const url = $("#url").value.trim(), ma = $("#ma").value.trim();
+async function goi(url, goi){
+  const r = await fetch(url, {method: "POST", body: JSON.stringify(goi), redirect: "follow"});
+  return r.json();
+}
+async function dangNhap(e){
+  e.preventDefault();
+  const url = $("#url").value.trim() || URL_MAC_DINH, ten = $("#ten").value.trim().toLowerCase(), mk = $("#ma").value;
   $("#loiDN").textContent = "";
-  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) return $("#loiDN").textContent = "Địa chỉ phải có dạng https://script.google.com/macros/s/.../exec";
-  if(!ma) return $("#loiDN").textContent = "Nhập mã truy cập";
-  try{ DL = await goi(url, ma); }catch(e){ return $("#loiDN").textContent = "Không đăng nhập được: " + e.message; }
-  kho.ghi("qt_url", url, true); kho.ghi("qt_ma", ma, $("#nho").checked);
-  vao();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) return $("#loiDN").textContent = "Địa chỉ máy chủ phải có dạng https://script.google.com/macros/s/.../exec";
+  if(!ten || !mk) return $("#loiDN").textContent = "Nhập tên đăng nhập và mật khẩu";
+  $("#nutDN").disabled = true; $("#nutDN").textContent = "Đang kiểm tra…";
+  try{
+    const d = await goi(url, {hanh_dong: "dang_nhap", ten, dk: await khoaMatKhau(ten, mk)});
+    if(d.loi) throw new Error(d.loi);
+    kho.ghi("qt_url", url, true); kho.ghi("qt_phien", d.phien, $("#nho").checked); kho.ghi("qt_ten", d.ho_ten || d.ten, $("#nho").checked);
+    $("#ma").value = "";
+    await tai();
+  }catch(err){ $("#loiDN").textContent = "Không đăng nhập được: " + err.message; }
+  $("#nutDN").disabled = false; $("#nutDN").textContent = "Đăng nhập";
 }
 async function tai(){
-  try{ DL = await goi(kho.doc("qt_url"), kho.doc("qt_ma")); vao(); }
-  catch(e){ alert("Không tải được dữ liệu: " + e.message); }
+  try{
+    const d = await goi(kho.doc("qt_url") || URL_MAC_DINH, {hanh_dong: "xem", phien: kho.doc("qt_phien")});
+    if(d.het_phien){ kho.xoa("qt_phien"); return location.reload(); }
+    if(d.loi) throw new Error(d.loi);
+    DL = d; vao();
+  }catch(e){ alert("Không tải được dữ liệu: " + e.message); }
 }
-function thoat(){ kho.xoa("qt_ma"); location.reload(); }
+async function thoat(){
+  try{ await goi(kho.doc("qt_url") || URL_MAC_DINH, {hanh_dong: "dang_xuat", phien: kho.doc("qt_phien")}); }catch(e){}
+  kho.xoa("qt_phien"); kho.xoa("qt_ten"); location.reload();
+}
 
 function vao(){
   $("#manDangNhap").classList.add("an"); $("#manChinh").classList.remove("an");
   $("#nutTai").classList.remove("an"); $("#nutThoat").classList.remove("an");
-  $("#capNhat").textContent = "Dữ liệu lúc " + new Date(DL.luc).toLocaleString("vi-VN");
+  $("#capNhat").textContent = (kho.doc("qt_ten") ? kho.doc("qt_ten") + " · " : "") + "Dữ liệu lúc " + new Date(DL.luc).toLocaleString("vi-VN");
   veBang();
 }
 function dong(){  // mảng đối tượng {tên cột: giá trị}
@@ -228,9 +253,10 @@ $("#tab").querySelectorAll("button").forEach(b => b.onclick = () => {
   BANG = b.dataset.b; SAP_XEP = {cot: "Hạn xử lý", tang: true}; veBang();
 });
 ["#tim", "#locTT", "#locThang", "#locHan"].forEach(s => $(s).addEventListener("input", veDong));
-$("#ma").addEventListener("keydown", e => { if(e.key === "Enter") dangNhap(); });
-$("#url").value = kho.doc("qt_url");
-if(kho.doc("qt_url") && kho.doc("qt_ma")) tai();
+$("#fDN").addEventListener("submit", dangNhap);
+if(kho.doc("qt_url") && kho.doc("qt_url") !== URL_MAC_DINH) $("#url").value = kho.doc("qt_url");
+kho.xoa("qt_ma");   // mã MA_XEM của bản cũ - không còn dùng
+if(kho.doc("qt_phien")) tai();
 </script>
 </body>
 </html>
