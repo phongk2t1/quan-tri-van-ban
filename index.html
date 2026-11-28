@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Quản trị văn bản</title>
+<style>
+:root{--nen:#f4f6fb;--the:#fff;--chu:#0f1b33;--phu:#5b6782;--vien:#e3e8f2;--xanh:#0a3d91;--xanh2:#1559d6;--xanh-nhat:#e8f0ff;
+  --do:#c62828;--cam:#d97706;--la:#15803d;--bo:14px;--bong:0 1px 2px rgba(15,27,51,.06),0 8px 24px rgba(15,27,51,.06)}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--nen);color:var(--chu);font-size:14px}
+header{background:linear-gradient(120deg,#06265e 0%,#0a3d91 55%,#1559d6 100%);color:#fff;padding:16px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:19px;flex:1}
+header .mo{color:#cfe0ff}
+main{max-width:1280px;margin:0 auto;padding:20px 16px}
+.the{background:var(--the);border:1px solid var(--vien);border-radius:var(--bo);box-shadow:var(--bong);padding:18px;margin-bottom:16px}
+.mo{color:var(--phu);font-size:13px}
+.btn{border:1px solid var(--vien);background:var(--the);color:var(--chu);padding:8px 14px;border-radius:10px;font:inherit;cursor:pointer;font-weight:500}
+.btn.chinh{background:var(--xanh);border-color:var(--xanh);color:#fff}
+header .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+input,select{font:inherit;padding:8px 10px;border:1px solid var(--vien);border-radius:10px;background:#fff;color:var(--chu);max-width:100%}
+label{display:block;font-size:12px;color:var(--phu);margin-bottom:4px;font-weight:600}
+.dang-nhap{max-width:460px;margin:40px auto}
+.dang-nhap input{width:100%;margin-bottom:12px}
+.tab{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}
+.tab button{border:0;background:none;padding:9px 16px;border-radius:10px;font:inherit;color:var(--phu);cursor:pointer;font-weight:600}
+.tab button.on{background:var(--xanh-nhat);color:var(--xanh)}
+.o-so{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.o-so .the{margin:0;padding:14px;cursor:pointer}
+.o-so b{display:block;font-size:26px;margin-top:4px}
+.loc{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+.bang{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:900px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--vien);text-align:left;vertical-align:top}
+th{background:#f7f9fd;color:var(--phu);font-size:12px;position:sticky;top:0;cursor:pointer;white-space:nowrap}
+td.ty{min-width:320px}
+.nhan{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#eef2f8;color:var(--phu);white-space:nowrap}
+.qh{background:#fde8e8;color:var(--do);font-weight:600}
+.sap{background:#fff4db;color:#8a5300}
+.xong{background:#e6f6ec;color:var(--la)}
+.cot-bd{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:10px;overflow-x:auto}
+.cot-bd div{flex:1;min-width:38px;text-align:center;font-size:12px;color:var(--phu)}
+.cot-bd i{display:block;background:var(--xanh2);border-radius:6px 6px 0 0;margin:0 auto 4px;width:70%;min-height:2px}
+.loi{color:var(--do);margin:8px 0}
+.an{display:none}
+@media print{header .btn,.loc,.tab,#nutIn{display:none}body{background:#fff}.the{box-shadow:none;border:0}table{min-width:0;font-size:11px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Quản trị văn bản <span class="mo" style="font-weight:400;font-size:13px">· Trợ lý văn bản AI – MTTQ Việt Nam tỉnh Quảng Trị</span></h1>
+  <span class="mo" id="capNhat"></span>
+  <button class="btn an" id="nutTai" onclick="tai()">↻ Tải lại</button>
+  <button class="btn an" id="nutThoat" onclick="thoat()">Thoát</button>
+</header>
+<main>
+  <div class="the dang-nhap" id="manDangNhap">
+    <h2 style="margin-top:0">Đăng nhập trang quản trị</h2>
+    <p class="mo">Trang này chỉ để xem, theo dõi, báo cáo. Xử lý văn bản vẫn làm trên ứng dụng ở máy tính.</p>
+    <label for="url">Địa chỉ ứng dụng web Apps Script</label>
+    <input id="url" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+    <label for="ma">Mã truy cập (MA_XEM)</label>
+    <input id="ma" type="password" autocomplete="current-password">
+    <label style="display:flex;gap:6px;align-items:center;font-weight:400;color:var(--chu)"><input type="checkbox" id="nho" style="width:auto;margin:0"> Nhớ mã trên máy này (chỉ dùng trên máy riêng)</label>
+    <div class="loi" id="loiDN"></div>
+    <button class="btn chinh" onclick="dangNhap()">Đăng nhập</button>
+  </div>
+
+  <div id="manChinh" class="an">
+    <div class="tab" id="tab">
+      <button data-b="VAN_BAN" class="on">📥 Văn bản đến &amp; tham mưu</button>
+      <button data-b="PHAN_PHOI">📨 Phân phối văn bản</button>
+    </div>
+    <div class="o-so" id="oSo"></div>
+    <div class="the"><h3 style="margin:0">Số văn bản theo tháng</h3><div class="cot-bd" id="bieuDo"></div></div>
+    <div class="the">
+      <div class="loc">
+        <div><label for="tim">Tìm</label><input id="tim" placeholder="Số hiệu, trích yếu, cơ quan, người xử lý"></div>
+        <div><label for="locTT">Trạng thái</label><select id="locTT"></select></div>
+        <div><label for="locThang">Tháng</label><select id="locThang"></select></div>
+        <div><label for="locHan">Hạn</label><select id="locHan"><option value="">Tất cả</option><option value="qh">Quá hạn</option><option value="sap">Sắp đến hạn (3 ngày)</option></select></div>
+        <button class="btn" onclick="xuatCSV()">⬇ Xuất Excel (CSV)</button>
+        <button class="btn" id="nutIn" onclick="window.print()">🖨 In báo cáo</button>
+      </div>
+      <div class="mo" id="demDong" style="margin-bottom:8px"></div>
+      <div class="bang"><table><thead id="dau"></thead><tbody id="than"></tbody></table></div>
+    </div>
+  </div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const kho = {  // trình duyệt chặn bộ nhớ (chế độ riêng tư) thì vẫn chạy, chỉ không nhớ
+  doc(k){ try{ return localStorage.getItem(k) || sessionStorage.getItem(k) || ""; }catch(e){ return ""; } },
+  ghi(k, v, lau){ try{ (lau ? localStorage : sessionStorage).setItem(k, v); }catch(e){} },
+  xoa(k){ try{ localStorage.removeItem(k); sessionStorage.removeItem(k); }catch(e){} }
+};
+// Trạng thái đã xong việc → không tính quá hạn
+const XONG = ["Đã trình lãnh đạo", "Xem biết", "Đã chặn (mật / không đọc được)", "Bỏ qua", "Đã chuyển", "Đã được xử lý trên dhtn"];
+const COT_HIEN = {
+  VAN_BAN: ["Số hiệu", "Trích yếu", "Cơ quan gửi", "Ngày đến", "Độ khẩn", "Hạn xử lý", "Trạng thái", "Có dự thảo", "Trình lúc"],
+  PHAN_PHOI: ["Số hiệu", "Trích yếu", "Cơ quan gửi", "Ngày văn bản", "Độ khẩn", "Chủ trì", "Phối hợp", "Hạn xử lý", "Trạng thái", "Chuyển lúc"]
+};
+const COT_NGAY = {VAN_BAN: "Ngày đến", PHAN_PHOI: "Ngày văn bản"};
+let DL = null, BANG = "VAN_BAN", SAP_XEP = {cot: "Hạn xử lý", tang: true};
+
+function ngay(s){  // nhận dd/mm/yyyy, yyyy-mm-dd, yyyy-mm-dd hh:mm:ss
+  s = String(s || "").trim(); let m;
+  if((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return new Date(+m[1], m[2] - 1, +m[3]);
+  if((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) return new Date(+m[3], m[2] - 1, +m[1]);
+  return null;
+}
+function homNay(){ const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+function tinhHan(r){  // "qh" | "sap" | "xong" | ""
+  if(XONG.includes(r["Trạng thái"])) return "xong";
+  const h = ngay(r["Hạn xử lý"]); if(!h) return "";
+  const con = (h - homNay()) / 864e5;
+  return con < 0 ? "qh" : con <= 3 ? "sap" : "";
+}
+
+async function goi(url, ma){
+  const r = await fetch(url, {method: "POST", body: JSON.stringify({hanh_dong: "xem", ma}), redirect: "follow"});
+  const d = await r.json();
+  if(d.loi) throw new Error(d.loi);
+  return d;
+}
+async function dangNhap(){
+  const url = $("#url").value.trim(), ma = $("#ma").value.trim();
+  $("#loiDN").textContent = "";
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) return $("#loiDN").textContent = "Địa chỉ phải có dạng https://script.google.com/macros/s/.../exec";
+  if(!ma) return $("#loiDN").textContent = "Nhập mã truy cập";
+  try{ DL = await goi(url, ma); }catch(e){ return $("#loiDN").textContent = "Không đăng nhập được: " + e.message; }
+  kho.ghi("qt_url", url, true); kho.ghi("qt_ma", ma, $("#nho").checked);
+  vao();
+}
+async function tai(){
+  try{ DL = await goi(kho.doc("qt_url"), kho.doc("qt_ma")); vao(); }
+  catch(e){ alert("Không tải được dữ liệu: " + e.message); }
+}
+function thoat(){ kho.xoa("qt_ma"); location.reload(); }
+
+function vao(){
+  $("#manDangNhap").classList.add("an"); $("#manChinh").classList.remove("an");
+  $("#nutTai").classList.remove("an"); $("#nutThoat").classList.remove("an");
+  $("#capNhat").textContent = "Dữ liệu lúc " + new Date(DL.luc).toLocaleString("vi-VN");
+  veBang();
+}
+function dong(){  // mảng đối tượng {tên cột: giá trị}
+  const b = DL[BANG] || {cot: [], dong: []};
+  return b.dong.filter(r => r[0]).map(r => Object.fromEntries(b.cot.map((c, i) => [c, r[i]])));
+}
+function thangCua(r){ const d = ngay(r[COT_NGAY[BANG]]); return d ? `${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}` : ""; }
+
+function veBang(){
+  const ds = dong();
+  // ô số liệu
+  const dem = f => ds.filter(f).length;
+  const o = BANG === "VAN_BAN"
+    ? [["Tổng văn bản", () => true], ["Cần xử lý", r => r["Trạng thái"] === "Cần xử lý - chưa dự thảo"],
+       ["Chờ duyệt", r => r["Trạng thái"] === "Chờ Sếp duyệt"], ["Đã trình", r => r["Trạng thái"] === "Đã trình lãnh đạo"],
+       ["Quá hạn", r => tinhHan(r) === "qh"], ["Sắp đến hạn", r => tinhHan(r) === "sap"]]
+    : [["Tổng văn bản", () => true], ["Chờ duyệt", r => r["Trạng thái"] === "Chờ duyệt"],
+       ["Đã chuyển", r => r["Trạng thái"] === "Đã chuyển"], ["Văn bản mật", r => r["Trạng thái"] === "Văn bản mật - xử lý tay"],
+       ["Quá hạn", r => tinhHan(r) === "qh"], ["Sắp đến hạn", r => tinhHan(r) === "sap"]];
+  $("#oSo").innerHTML = o.map(([t, f], i) => `<div class="the" data-i="${i}"><span class="mo">${esc(t)}</span><b style="${t === "Quá hạn" ? "color:var(--do)" : ""}">${dem(f)}</b></div>`).join("");
+  $("#oSo").querySelectorAll(".the").forEach(e => e.onclick = () => {
+    const t = o[e.dataset.i][0];
+    $("#locHan").value = t === "Quá hạn" ? "qh" : t === "Sắp đến hạn" ? "sap" : "";
+    $("#locTT").value = ["Tổng văn bản", "Quá hạn", "Sắp đến hạn"].includes(t) ? "" : (ds.find(o[e.dataset.i][1]) || {})["Trạng thái"] || "";
+    veDong();
+  });
+  // biểu đồ 12 tháng gần nhất
+  const theoThang = {};
+  ds.forEach(r => { const t = thangCua(r); if(t) theoThang[t] = (theoThang[t] || 0) + 1; });
+  const khoa = Object.keys(theoThang).sort((a, b) => a.slice(3) + a.slice(0, 2) < b.slice(3) + b.slice(0, 2) ? -1 : 1).slice(-12);
+  const max = Math.max(1, ...khoa.map(k => theoThang[k]));
+  $("#bieuDo").innerHTML = khoa.length ? khoa.map(k => `<div><b style="color:var(--chu)">${theoThang[k]}</b><i style="height:${Math.round(theoThang[k] / max * 120)}px"></i>${k}</div>`).join("")
+    : '<span class="mo">Chưa có dữ liệu</span>';
+  // bộ lọc
+  const giu = (sel, ds2, dau) => { const cu = sel.value; sel.innerHTML = `<option value="">${dau}</option>` + ds2.map(x => `<option>${esc(x)}</option>`).join(""); sel.value = ds2.includes(cu) ? cu : ""; };
+  giu($("#locTT"), [...new Set(ds.map(r => r["Trạng thái"]))].sort(), "Tất cả");
+  giu($("#locThang"), [...khoa].reverse(), "Tất cả");
+  // tiêu đề bảng
+  $("#dau").innerHTML = "<tr>" + COT_HIEN[BANG].map(c => `<th data-c="${esc(c)}">${esc(c)}${SAP_XEP.cot === c ? (SAP_XEP.tang ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr>";
+  $("#dau").querySelectorAll("th").forEach(th => th.onclick = () => {
+    SAP_XEP = {cot: th.dataset.c, tang: SAP_XEP.cot === th.dataset.c ? !SAP_XEP.tang : true}; veBang();
+  });
+  veDong();
+}
+function locDong(){
+  const tim = $("#tim").value.trim().toLowerCase(), tt = $("#locTT").value, th = $("#locThang").value, han = $("#locHan").value;
+  const ds = dong().filter(r => (!tt || r["Trạng thái"] === tt) && (!th || thangCua(r) === th) && (!han || tinhHan(r) === han)
+    && (!tim || Object.values(r).join(" ").toLowerCase().includes(tim)));
+  const c = SAP_XEP.cot, k = r => { const d = ngay(r[c]); return d ? d.getTime() : (r[c] || ""); };
+  return ds.sort((a, b) => {
+    const x = k(a), y = k(b);
+    if(x === "" || y === "") return x === "" ? 1 : -1;   // ô trống luôn xuống cuối
+    return (x < y ? -1 : x > y ? 1 : 0) * (SAP_XEP.tang ? 1 : -1);
+  });
+}
+function veDong(){
+  const ds = locDong();
+  $("#demDong").textContent = `${ds.length} văn bản`;
+  $("#than").innerHTML = ds.map(r => {
+    const h = tinhHan(r);
+    return "<tr>" + COT_HIEN[BANG].map(c => {
+      if(c === "Trạng thái") return `<td><span class="nhan ${h === "xong" ? "xong" : ""}">${esc(r[c])}</span></td>`;
+      if(c === "Hạn xử lý") return `<td>${r[c] ? `<span class="nhan ${h}">${esc(r[c])}${h === "qh" ? " · quá hạn" : ""}</span>` : ""}</td>`;
+      return `<td class="${c === "Trích yếu" ? "ty" : ""}">${esc(r[c])}</td>`;
+    }).join("") + "</tr>";
+  }).join("") || `<tr><td colspan="${COT_HIEN[BANG].length}" class="mo">Không có văn bản phù hợp</td></tr>`;
+}
+function xuatCSV(){
+  const b = DL[BANG], ds = locDong();
+  const o = v => { v = String(v ?? ""); if(/^[=+\-@]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
+  const csv = "\uFEFF" + [b.cot.map(o).join(",")].concat(ds.map(r => b.cot.map(c => o(r[c])).join(","))).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"}));
+  a.download = `${BANG === "VAN_BAN" ? "van_ban_den" : "phan_phoi"}_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$("#tab").querySelectorAll("button").forEach(b => b.onclick = () => {
+  $("#tab").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  BANG = b.dataset.b; SAP_XEP = {cot: "Hạn xử lý", tang: true}; veBang();
+});
+["#tim", "#locTT", "#locThang", "#locHan"].forEach(s => $(s).addEventListener("input", veDong));
+$("#ma").addEventListener("keydown", e => { if(e.key === "Enter") dangNhap(); });
+$("#url").value = kho.doc("qt_url");
+if(kho.doc("qt_url") && kho.doc("qt_ma")) tai();
+</script>
+</body>
+</html>
