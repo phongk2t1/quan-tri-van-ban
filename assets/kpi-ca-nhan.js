@@ -81,7 +81,18 @@ window.KPI_API = (function () {
       return (DL = { ten: (toi && iTen >= 0 && String(toi[iTen]).trim()) || d.ho_ten || 'Cá nhân', chucVu: toi && iCv >= 0 ? String(toi[iCv]).trim() : '', cap: toi && iCap >= 0 ? String(toi[iCap]).trim() : '',
         donVi: coDv ? dv : DON_VI, maDv: coDv ? maDv : 'vp', tenDv: coDv ? dv.filter(function (u) { return u.id === maDv; })[0].name.split(/,\s*Cơ quan/i)[0].trim() : 'Văn phòng',
         sep: sep ? { id: 'phu-trach', fullName: String(sep[iTen] || '').trim(), title: iCv >= 0 ? String(sep[iCv] || '').trim() : '', unitId: iDv >= 0 && dv.some(function (u) { return u.id === String(sep[iDv]).trim(); }) ? String(sep[iDv]).trim() : (coDv ? maDv : 'vp') } : null,
-        moHinh: MH, dm: items, viec: viec, ky: ky, nay: nay });
+        moHinh: MH, dm: items, viec: viec, ky: ky, nay: nay, canXuLy: (function () {
+          // Văn bản đến robot đã đọc, CẦN XỬ LÝ mà chưa có dự thảo và chưa hoàn thành trên dhtn (trang VAN_BAN do ứng dụng trên máy đồng bộ lên)
+          var W = d.van_ban || [], c = function (t) { return cot(W, t); }, iS = c('Số hiệu'), iY = c('Trích yếu'), iH = c('Hạn xử lý'), iT = c('Trạng thái'), iD = c('Có dự thảo'), iX = c('Hoàn thành lúc'), iN = c('Ngày đến'), ra = [];
+          if (iT < 0) return ra;
+          W.slice(1).forEach(function (r) {
+            if (!/^Cần xử lý/.test(String(r[iT]).trim()) || (iD >= 0 && String(r[iD]).trim() === 'Có') || (iX >= 0 && String(r[iX]).trim())) return;
+            var han = iH >= 0 ? String(r[iH]).trim() : '';
+            var iso = han.match(/^\d{4}-\d{2}-\d{2}/) ? han.slice(0, 10) : ngayISO(han);
+            ra.push({ so: iS >= 0 ? String(r[iS]).trim() : '', ty: iY >= 0 ? String(r[iY]).trim().slice(0, 160) : '', han: iso, den: iN >= 0 ? String(r[iN]).trim().slice(0, 10) : '' });
+          });
+          return ra.sort(function (a, b) { return (a.han ? 0 : 1) - (b.han ? 0 : 1) || a.han.localeCompare(b.han); });
+        })() });
     }, function (e) { dangTai = null; throw e; }));
   }
   function kyOut(ym, nay) {
@@ -156,7 +167,7 @@ window.KPI_API = (function () {
       U.h = tron(U.h, 2); U.dh = tron(U.dh, 2); U.pct = pct;
       return { now: new Date().toISOString(), today: today, day: day, period: { id: ym, name: kyOut(ym, D.nay).name, startDate: ym + '-01', endDate: cuoiThang(ym) }, load: L,
         month: { staff: 1, n: U.n, h: U.h, lk: U.lk, wait: cho, over: pct >= L.over ? 1 : 0, low: pct < L.under ? 1 : 0, pct: pct },
-        units: [U], people: [nguoiTv], feed: thangTruoc.ds, feedDay: thangTruoc.ngay, feedDung: thangTruoc.dung, feedTatCa: thangTruoc.tatCa,
+        units: [U], people: [nguoiTv], feed: thangTruoc.ds, feedDay: thangTruoc.ngay, feedDung: thangTruoc.dung, feedTatCa: thangTruoc.tatCa, canXuLy: D.canXuLy,
         dayTasks: feed.slice().reverse().slice(0, 60),   // việc trong ngày, mới kê đứng trước
         flags: { noDate: 0, dueToday: 0, over24: Object.keys(gioNgay).filter(function (k) { return gioNgay[k] > 24; }).length, week55: P.wk >= 55 ? [P.name] : [] } };
     }
