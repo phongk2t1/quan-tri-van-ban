@@ -53,6 +53,7 @@ td.ty{min-width:320px}
 <header>
   <h1>Quản trị văn bản <span class="mo" style="font-weight:400;font-size:13px">· Trợ lý văn bản AI – MTTQ Việt Nam tỉnh Quảng Trị</span></h1>
   <span class="mo" id="capNhat"></span>
+  <a class="btn an" id="nutKpiLd" href="dashboard.html" style="text-decoration:none;background:#0b2a6f;border-color:#0b2a6f;color:#fff" title="Dashboard lãnh đạo – bản cá nhân: Khối lượng, Hồ sơ, KPI lãnh đạo (15 công cụ), Chiếu tivi">📊 Dashboard lãnh đạo</a>
   <button class="btn an" id="nutTai" onclick="tai()">↻ Tải lại</button>
   <button class="btn an" id="nutThoat" onclick="thoat()">Thoát</button>
 </header>
@@ -193,7 +194,7 @@ async function thoat(){
 
 function vao(){
   $("#manDangNhap").classList.add("an"); $("#manChinh").classList.remove("an");
-  $("#nutTai").classList.remove("an"); $("#nutThoat").classList.remove("an");
+  $("#nutTai").classList.remove("an"); $("#nutThoat").classList.remove("an"); $("#nutKpiLd").classList.remove("an");
   $("#capNhat").textContent = (kho.doc("qt_ten") ? kho.doc("qt_ten") + " · " : "") + "Dữ liệu lúc " + new Date(DL.luc).toLocaleString("vi-VN");
   $("#tabTk").style.display = kho.doc("qt_vai") === "quan_tri" ? "" : "none";
   chonTab("dash");

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Dashboard lãnh đạo – cá nhân</title>
+  <link rel="stylesheet" href="assets/kpi-style.css?v=2611301856">
+  <style>
+    body{margin:0;background:#eef2f9}
+    .cn-khung{display:flex;min-height:100vh}
+    .cn-ben{flex:none;width:250px;background:linear-gradient(180deg,#0b1f52,#0a1a45);color:#dbe6ff;padding:18px 12px;position:sticky;top:0;height:100vh;box-sizing:border-box;overflow:auto}
+    .cn-ben h1{font-size:15px;margin:0 8px 4px;color:#fff;letter-spacing:.3px}
+    .cn-ben small{display:block;margin:0 8px 16px;color:#9db3e6;font-size:12px}
+    .cn-nhom{margin:14px 8px 6px;font-size:11.5px;letter-spacing:.8px;color:#8fa6dd;font-weight:700}
+    #cn-nav a{display:block;padding:11px 14px;margin:3px 0;border-radius:11px;color:#dbe6ff;text-decoration:none;font-weight:600;font-size:14.5px}
+    #cn-nav a:hover{background:rgba(255,255,255,.07)} #cn-nav a.on{background:rgba(255,255,255,.14);color:#fff}
+    .cn-ben .cn-duoi{margin:18px 8px 0;font-size:12.5px;line-height:1.7} .cn-ben .cn-duoi a{color:#a9c1ff}
+    .cn-than{flex:1;min-width:0;padding:14px 18px 30px}
+    .cn-tren{display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+    .cn-tren b{font-size:14px;color:#0b2a6f} .cn-tren select{width:auto;min-width:190px;padding:7px 10px;border:1px solid #c9d6ee;border-radius:9px;background:#fff;font:inherit}
+    .cn-toast{position:fixed;right:18px;bottom:18px;background:#0b2a6f;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25)} .cn-toast.bad{background:#b42318}
+    @media(max-width:860px){.cn-khung{display:block}.cn-ben{width:auto;height:auto;position:static}#cn-nav{display:flex;flex-wrap:wrap;gap:4px}}
+    @media print{.cn-ben,.cn-tren{display:none}.cn-than{padding:0}}
+  </style>
+</head>
+<body>
+  <!-- BẢN CÁ NHÂN của nhóm «Dashboard lãnh đạo» trong phần mềm KPI: Tổng quan, Khối lượng theo cán bộ, Hồ sơ cán bộ, KPI lãnh đạo (15 công cụ), Chiếu tivi.
+       Số liệu: trang KPIPHONG của bảng tính cá nhân (chỉ đọc). Đăng nhập bằng tài khoản trang quản trị. -->
+  <div class="cn-khung">
+    <aside class="cn-ben">
+      <h1>DASHBOARD LÃNH ĐẠO</h1><small>Bản cá nhân · chỉ đọc số liệu</small>
+      <div class="cn-nhom">CHỨC NĂNG</div>
+      <nav id="cn-nav"></nav>
+      <div class="cn-duoi">Người dùng: <b id="cn-ten">…</b><br><a href="index.html">← Trang quản trị văn bản</a></div>
+    </aside>
+    <main class="cn-than">
+      <div class="cn-tren"><b>Kỳ đánh giá</b><select id="cn-ky"></select></div>
+      <div id="view"><div class="loading">Đang tải…</div></div>
+    </main>
+  </div>
+  <script src="assets/kpi-ca-nhan.js?v=2611301856"></script>
+  <script src="assets/ld-goc.js?v=2611301856"></script>
+</body>
+</html>
