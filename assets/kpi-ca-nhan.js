@@ -25,6 +25,8 @@ window.KPI_API = (function () {
   function tron(v, d) { var k = Math.pow(10, d == null ? 4 : d); return Math.round(v * k) / k; }
   function ngayISO(v) { var m = String(v || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; }
   function heSo(ds, v) { var i = ds.indexOf(String(v || '').trim()); return i < 0 ? null : HE_SO[i]; }
+  /** Số, ký hiệu văn bản trong minh chứng hoặc tên việc (vd «80/CQTTBCĐ», «273/QĐ-MTTQ-BTT», «129-KL/TW»); không có thì trả ''. */
+  function soVanBan(t) { var m = String(t || '').match(/\d+(?:-[A-Za-zÀ-ỹĐđ]+)?\/[A-Za-zÀ-ỹĐđ][0-9A-Za-zÀ-ỹĐđ\-]*(?:\/[0-9A-Za-zÀ-ỹĐđ\-]+)*/); return m && !/^\d+\/\d/.test(m[0]) ? m[0] : ''; }
   function homNay() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function cuoiThang(ym) { var a = ym.split('-'); return ym + '-' + ('0' + new Date(+a[0], +a[1], 0).getDate()).slice(-2); }
 
@@ -61,7 +63,7 @@ window.KPI_API = (function () {
         var ym = wd.slice(0, 7);
         (viec[ym] || (viec[ym] = [])).push({ u: ME, id: 'V' + (++stt), name: ten.slice(0, 200), type: (c && c.type) || String(r[3] || '').trim() || 'Khác', code: ma, qty: q,
           g: tron(g), hrs: tron(gioTT, 2), sh: tron(q * (c ? c.hours : 1), 2), wd: wd, dl: '', dn: wd, by: '', lk: khoa ? 1 : 0, sc: khoa ? tron(P) : null,
-          ev: String(r[18] || '').trim() ? 1 : 0, fb: 0, up: wd, H: H, Q: Q, T: T });
+          ev: String(r[18] || '').trim() ? 1 : 0, fb: 0, up: wd, H: H, Q: Q, T: T, so: soVanBan(String(r[18] || '')) || soVanBan(ten) });
       });
       var nay = homNay().slice(0, 7), ky = Object.keys(viec); if (ky.indexOf(nay) < 0) ky.push(nay);
       ky.sort();
@@ -113,7 +115,7 @@ window.KPI_API = (function () {
       return { today: homNay(), period: kyOut(ym, D.nay), prev: truoc, admin: true,
         people: [{ user: nguoi(D), status: !ds.length ? 'chua_lap' : cham === ds.length ? 'da_chot' : 'cho_duyet', taskCount: ds.length, p2: p2(ds), reports: 0 }]
           .concat(D.sep ? [{ user: nguoiSep(D), status: 'khong_ke', taskCount: 0, p2: p2([]), reports: 1 }] : []),
-        tasks: ds.map(function (t) { var o = {}; Object.keys(t).forEach(function (k) { if (k !== 'H' && k !== 'Q' && k !== 'T') o[k] = t[k]; }); return o; }),
+        tasks: ds.map(function (t) { var o = {}; Object.keys(t).forEach(function (k) { if (k !== 'H' && k !== 'Q' && k !== 'T' && k !== 'so') o[k] = t[k]; }); return o; }),
         load: { year: TAI.year, day: TAI.day, over: TAI.over, under: TAI.under, months: 1, quota: tron(TAI.year / 12, 2) } };
     },
     /** «Giải thích công cụ»: lấy từ trang tính mo_hinh (chép từ CSDL KPI); chưa có thì trang dùng nội dung gốc đi kèm (ld8-mh.js). */
@@ -142,18 +144,19 @@ window.KPI_API = (function () {
       ds.forEach(function (t) { P.mn++; P.mh += t.sh; U.n++; U.h += t.sh; if (t.lk) U.lk++; else cho++; dem[t.wd] = (dem[t.wd] || 0) + 1; gioNgay[t.wd] = (gioNgay[t.wd] || 0) + t.sh; if (t.wd >= mon && t.wd <= today) P.wk += t.sh; });
       var day = today; if (!dem[today]) { var cac = Object.keys(dem).filter(function (x) { return x <= today; }).sort(); if (cac.length) day = cac[cac.length - 1]; }
       var feed = []; ds.forEach(function (t) { if (t.wd !== day) return; P.dn++; P.dh += t.sh; U.dn++; U.dh += t.sh;
-        feed.push({ t: '', who: P.name, dept: P.deptName, name: t.name.slice(0, 110), type: t.type, h: tron(t.sh, 2), lk: t.lk, full: t.lk && t.g > 0 && t.sc >= t.g - 1e-6 ? 1 : 0 }); });
+        feed.push({ t: '', who: P.name, dept: P.deptName, name: t.name.slice(0, 110), type: t.type, so: t.so, h: tron(t.sh, 2), lk: t.lk, full: t.lk && t.g > 0 && t.sc >= t.g - 1e-6 ? 1 : 0 }); });
       // «Ngày này tháng trước»: cùng số ngày ở tháng liền trước; tháng trước không có việc đúng ngày đó thì lấy ngày gần nhất trước đó
       var a = today.split('-'), dTruoc = new Date(+a[0], +a[1] - 2, 1), ymT = dTruoc.getFullYear() + '-' + ('0' + (dTruoc.getMonth() + 1)).slice(-2);
       var mucTieu = ymT + '-' + a[2], dsT = D.viec[ymT] || [], cacNgay = {}; dsT.forEach(function (t) { cacNgay[t.wd] = 1; });
       var ngayT = cacNgay[mucTieu] ? mucTieu : (Object.keys(cacNgay).filter(function (x) { return x <= mucTieu; }).sort().pop() || Object.keys(cacNgay).sort()[0] || '');
-      var thangTruoc = { ngay: ngayT || mucTieu, dung: ngayT === mucTieu, ds: dsT.filter(function (t) { return t.wd === ngayT; }).map(function (t) {
-        return { t: '', who: P.name, dept: P.deptName, name: t.name.slice(0, 110), type: t.type, h: tron(t.sh, 2), lk: t.lk, full: t.lk && t.g > 0 && t.sc >= t.g - 1e-6 ? 1 : 0 }; }) };
+      var cuaNgayT = dsT.filter(function (t) { return t.wd === ngayT; }), coSo = cuaNgayT.filter(function (t) { return t.so; });
+      var thangTruoc = { ngay: ngayT || mucTieu, dung: ngayT === mucTieu, tatCa: cuaNgayT.length, ds: (coSo.length ? coSo : cuaNgayT).map(function (t) {   // có việc ghi số văn bản thì chỉ hiện các việc đó
+        return { t: '', who: P.name, dept: P.deptName, name: t.name.slice(0, 110), type: t.type, so: t.so, h: tron(t.sh, 2), lk: t.lk, full: t.lk && t.g > 0 && t.sc >= t.g - 1e-6 ? 1 : 0 }; }) };
       var pct = L.quota > 0 ? tron(P.mh / L.quota) : 0, nguoiTv = { id: P.id, name: P.name, dept: P.dept, deptName: P.deptName, dn: P.dn, dh: tron(P.dh, 2), mn: P.mn, mh: tron(P.mh, 2), wk: tron(P.wk, 2), pct: pct };
       U.h = tron(U.h, 2); U.dh = tron(U.dh, 2); U.pct = pct;
       return { now: new Date().toISOString(), today: today, day: day, period: { id: ym, name: kyOut(ym, D.nay).name, startDate: ym + '-01', endDate: cuoiThang(ym) }, load: L,
         month: { staff: 1, n: U.n, h: U.h, lk: U.lk, wait: cho, over: pct >= L.over ? 1 : 0, low: pct < L.under ? 1 : 0, pct: pct },
-        units: [U], people: [nguoiTv], feed: thangTruoc.ds, feedDay: thangTruoc.ngay, feedDung: thangTruoc.dung,
+        units: [U], people: [nguoiTv], feed: thangTruoc.ds, feedDay: thangTruoc.ngay, feedDung: thangTruoc.dung, feedTatCa: thangTruoc.tatCa,
         dayTasks: feed.slice().reverse().slice(0, 60),   // việc trong ngày, mới kê đứng trước
         flags: { noDate: 0, dueToday: 0, over24: Object.keys(gioNgay).filter(function (k) { return gioNgay[k] > 24; }).length, week55: P.wk >= 55 ? [P.name] : [] } };
     }
