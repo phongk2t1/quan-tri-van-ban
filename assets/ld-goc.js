@@ -370,7 +370,7 @@
     if (!MUC.some(function (m) { return m[0] === route; })) route = 'ldcanbo';
     document.getElementById('cn-nav').innerHTML = MUC.map(function (m) { return '<a href="#/' + m[0] + '" class="' + (m[0] === route ? 'on' : '') + '">' + h(m[1]) + '</a>'; }).join('');
     document.getElementById('cn-ky').style.visibility = route === 'kpild' || route === 'quantri' ? 'hidden' : 'visible';
-    if (route === 'quantri') return veQuanTri(my);
+    if (route === 'quantri') return veQuanTri(my, arg);
     if (route === 'chieutivi') { location.href = 'tivi-kpi.html#k=ca-nhan'; return; }
     if (route === 'kpild') { view.innerHTML = '<iframe src="kpi-lanh-dao.html?khung=1" title="KPI lãnh đạo – 15 công cụ" style="display:block;width:100%;height:calc(100vh - 70px);min-height:560px;border:0;border-radius:14px;background:#f4f7fc"></iframe>'; return; }
     if (!view.querySelector('.ld')) view.innerHTML = '<div class="loading">Đang tải số liệu…</div>';
@@ -382,35 +382,103 @@
       if (my === luot) view.innerHTML = html;
     } catch (e) { if (my === luot) view.innerHTML = '<div class="card">Chưa lấy được số liệu: ' + h(e.message || e) + '</div>'; }
   }
-  /* ---- Quản trị: tình trạng các bảng dữ liệu + chép bảng còn thiếu từ CSDL của phần mềm KPI ---- */
-  var QT = { d: null, kq: null, ban: false };
-  async function veQuanTri(my) {
-    if (!QT.d) view.innerHTML = '<div class="loading">Đang kiểm tra các bảng dữ liệu…</div>';
-    try { QT.d = await API.quanTri('kpi_bang'); } catch (e) { if (my === luot) view.innerHTML = '<div class="card"><h2>Quản trị</h2><p>' + h(e.message || e) + '</p></div>'; return; }
+  /* ======================= QUẢN TRỊ (bản cá nhân, độc lập với phần mềm KPI cơ quan) =======================
+   * Thẻ «Bảng dữ liệu»: tình trạng các bảng, chép bảng còn thiếu từ CSDL KPI, thêm cột còn thiếu cho KPIPHONG.
+   * Các thẻ còn lại: xem – tìm – thêm – sửa – xoá từng dòng của một bảng nền trong bảng tính cá nhân, xuất CSV. */
+  var QT_THE = [['bang', 'Bảng dữ liệu'], ['DonVi', 'Đơn vị'], ['NguoiDung', 'Người dùng'], ['KyDanhGia', 'Kỳ đánh giá'], ['DanhMucSanPham', 'Danh mục sản phẩm'],
+    ['khocongviecmau', 'Kho công việc mẫu'], ['CauHinh', 'Cấu hình'], ['mo_hinh', 'Giải thích 15 công cụ'], ['XepLoai', 'Xếp loại'], ['TongHopPhieu', 'Tổng hợp phiếu'],
+    ['DanhGia', 'Kết quả chấm'], ['MinhChung', 'Minh chứng'], ['LichSu', 'Lịch sử']];
+  var QT = { d: null, kq: null, ban: false, bang: {}, tim: '', sua: null };
+  function qtThanh(the) {
+    return '<div class="cn-the">' + QT_THE.map(function (t) { return '<a href="#/quantri/' + t[0] + '" class="' + (t[0] === the ? 'on' : '') + '">' + h(t[1]) + '</a>'; }).join('') + '</div>';
+  }
+  async function veQuanTri(my, the) {
+    the = QT_THE.some(function (t) { return t[0] === the; }) ? the : 'bang';
+    if (the !== 'bang') return veBangQt(my, the);
+    if (!QT.d) view.innerHTML = qtThanh(the) + '<div class="loading">Đang kiểm tra các bảng dữ liệu…</div>';
+    try { QT.d = await API.quanTri('kpi_bang'); } catch (e) { if (my === luot) view.innerHTML = qtThanh(the) + '<div class="card"><h2>Quản trị</h2><p>' + h(e.message || e) + '</p></div>'; return; }
     if (my !== luot) return;
     var d = QT.d, thieu = d.bang.filter(function (b) { return !b.co; }).length, kq = {};
     (QT.kq || []).forEach(function (x) { kq[x.ten] = x.kq; });
-    var dong = function (b, goc) { return '<tr><td><b>' + h(b.ten) + '</b></td><td>' + h(b.mo_ta || (goc ? 'Dữ liệu gốc của bản cá nhân' : '')) + '</td><td>' + (b.co ? '<span class="badge b-green">Đã có</span>' : '<span class="badge b-amber">Còn thiếu</span>') + '</td><td style="text-align:right">' + (b.co ? b.dong : '–') + '</td><td>' + h(kq[b.ten] || '') + '</td></tr>'; };
-    view.innerHTML = '<div class="card"><h2>Quản trị – các bảng dữ liệu của bản cá nhân</h2>' +
-      '<p class="muted" style="margin:6px 0 12px">Số liệu công việc lấy từ trang <b>KPIPHONG</b>. Các bảng nền bên dưới chép từ cơ sở dữ liệu của phần mềm KPI cơ quan để các công cụ có đủ thông tin (họ tên, chức vụ, đơn vị, người phụ trách đánh giá, kỳ, cấu hình, phần giải thích 15 công cụ). ' +
-      '<b>Chỉ chép dữ liệu của riêng Sếp</b>: bảng có cột CCCD chỉ lấy dòng của Sếp; không chép mật khẩu, khoá bí mật và nhật ký của cả cơ quan.</p>' +
-      '<p style="margin:0 0 12px"><button class="btn" data-act="qtChep"' + (QT.ban ? ' disabled' : '') + '>' + (QT.ban ? 'Đang chép…' : 'Chép các bảng còn thiếu từ CSDL KPI' + (thieu ? ' (' + thieu + ' bảng)' : '')) + '</button> ' +
+    var dong = function (b, goc) { return '<tr><td><b>' + (goc ? h(b.ten) : '<a href="#/quantri/' + h(b.ten) + '">' + h(b.ten) + '</a>') + '</b></td><td>' + h(b.mo_ta || (goc ? 'Dữ liệu gốc của bản cá nhân' : '')) + '</td><td>' + (b.co ? '<span class="badge b-green">Đã có</span>' : '<span class="badge b-amber">Còn thiếu</span>') + '</td><td style="text-align:right">' + (b.co ? b.dong : '–') + '</td><td>' + h(kq[b.ten] || '') + '</td></tr>'; };
+    var cot = d.cot_thieu || [];
+    view.innerHTML = qtThanh(the) + '<div class="card"><h2>Quản trị – các bảng dữ liệu của bản cá nhân</h2>' +
+      '<p class="muted" style="margin:6px 0 12px">Hệ thống này <b>độc lập</b> với phần mềm KPI cơ quan: mọi bảng nằm trong bảng tính cá nhân, sửa ở đây không ảnh hưởng bên kia. Số liệu công việc lấy từ trang <b>KPIPHONG</b> (không dùng PhieuDanhGia). ' +
+      'Khi chép từ CSDL KPI: <b>chỉ chép dữ liệu của riêng Sếp</b>, không chép mật khẩu, khoá bí mật và nhật ký của cả cơ quan.</p>' +
+      '<p style="margin:0 0 12px"><button class="btn" data-act="qtChep"' + (QT.ban ? ' disabled' : '') + '>' + (QT.ban ? 'Đang làm…' : 'Chép các bảng còn thiếu từ CSDL KPI' + (thieu ? ' (' + thieu + ' bảng)' : '')) + '</button> ' +
       '<button class="btn sm" data-act="qtChepLai"' + (QT.ban ? ' disabled' : '') + '>Chép lại tất cả (ghi đè bản đang có)</button> ' +
-      '<a class="btn sm" href="' + h(d.url) + '" target="_blank" rel="noopener">Mở bảng tính để sửa ↗</a> <button class="btn sm" data-act="qtXem">Kiểm tra lại</button></p>' +
+      '<a class="btn sm" href="' + h(d.url) + '" target="_blank" rel="noopener">Mở bảng tính ↗</a> <button class="btn sm" data-act="qtXem">Kiểm tra lại</button></p>' +
+      '<p style="margin:0 0 12px">' + (cot.length ? '<span class="badge b-amber">KPIPHONG còn thiếu cột</span> ' + h(cot.join(', ')) + ' – các công cụ về hạn và tiến độ cần hai cột này. <button class="btn sm" data-act="qtThemCot"' + (QT.ban ? ' disabled' : '') + '>Thêm cột còn thiếu vào KPIPHONG</button>'
+        : '<span class="badge b-green">KPIPHONG đủ cột</span> đã có «Hạn hoàn thành» và «Ngày hoàn thành»; nhập ngày dạng dd/mm/yyyy, để trống cũng được.') + '</p>' +
       '<table class="tbl" style="width:100%"><thead><tr><th>Bảng</th><th>Nội dung</th><th>Tình trạng</th><th style="text-align:right">Số dòng</th><th>Lần chép vừa rồi</th></tr></thead><tbody>' +
-      d.khac.map(function (b) { return dong(b, true); }).join('') + d.bang.map(function (b) { return dong(b); }).join('') + '</tbody></table>' +
-      '<p class="muted small" style="margin-top:10px">Sửa họ tên, chức vụ, người phụ trách… ngay trên bảng tính (trang NguoiDung, DonVi, mo_hinh) rồi bấm «Kiểm tra lại»; các trang khác bấm «Làm mới số liệu».</p></div>';
+      d.khac.map(function (b) { return dong(b, true); }).join('') + d.bang.map(function (b) { return dong(b); }).join('') + '</tbody></table></div>';
   }
-  async function qtChep(ghiDe) {
-    if (ghiDe && !confirm('Chép lại TẤT CẢ các bảng nền từ CSDL KPI và ghi đè bản đang có trong bảng tính cá nhân? (KPIPHONG, DM_SAN_PHAM, KE_KHAI không bị đụng tới.)')) return;
+  async function qtLam(lenh, them, xong) {
     QT.ban = true; veTrang();
-    try { var r = await API.quanTri('kpi_sao_chep', { ghi_de: !!ghiDe }); QT.kq = r.ket_qua; toast('Đã chép xong'); LD.d = null; LD.prof = null; }
+    try { var r = await API.quanTri(lenh, them); if (r.ket_qua) QT.kq = r.ket_qua; toast(xong(r)); LD.d = null; LD.prof = null; QT.bang = {}; }
     catch (e) { toast(e.message || String(e), true); }
     QT.ban = false; QT.d = null; veTrang();
   }
-  ACT.qtChep = function () { qtChep(false); };
-  ACT.qtChepLai = function () { qtChep(true); };
-  ACT.qtXem = function () { QT.d = null; API.lamMoi(); veTrang(); };
+  ACT.qtChep = function () { qtLam('kpi_sao_chep', { ghi_de: false }, function () { return 'Đã chép xong'; }); };
+  ACT.qtChepLai = function () {
+    if (confirm('Chép lại TẤT CẢ các bảng nền từ CSDL KPI và GHI ĐÈ bản đang có? Những dòng Sếp đã sửa ở các thẻ Quản trị sẽ mất. (KPIPHONG, DM_SAN_PHAM, KE_KHAI không bị đụng tới.)')) qtLam('kpi_sao_chep', { ghi_de: true }, function () { return 'Đã chép lại'; });
+  };
+  ACT.qtThemCot = function () { qtLam('kpi_them_cot', {}, function (r) { return r.them && r.them.length ? 'Đã thêm cột: ' + r.them.join(', ') : 'KPIPHONG đã đủ cột'; }); };
+  ACT.qtXem = function () { QT.d = null; QT.bang = {}; API.lamMoi(); veTrang(); };
+
+  /* ---- một bảng: danh sách, tìm, thêm, sửa, xoá ---- */
+  async function veBangQt(my, ten) {
+    var tenThe = QT_THE.filter(function (t) { return t[0] === ten; })[0][1];
+    if (!QT.bang[ten]) {
+      view.innerHTML = qtThanh(ten) + '<div class="loading">Đang đọc bảng ' + h(ten) + '…</div>';
+      try { QT.bang[ten] = await API.quanTri('kpi_bang_doc', { bang: ten }); } catch (e) { if (my === luot) view.innerHTML = qtThanh(ten) + '<div class="card"><h2>' + h(tenThe) + '</h2><p>' + h(e.message || e) + '</p><p><a class="btn sm" href="#/quantri/bang">Về thẻ Bảng dữ liệu</a></p></div>'; return; }
+    }
+    if (my !== luot) return;
+    var B = QT.bang[ten], q = QT.tim.trim().toLowerCase(), cotHien = B.dau.map(function (x, j) { return j; }).filter(function (j) { return !B.kin[j] && String(B.dau[j]).trim(); });
+    var ds = B.dong.map(function (r, i) { return { r: r, so: i + 2 }; }).filter(function (x) { return !q || x.r.join(' ').toLowerCase().indexOf(q) >= 0; });
+    var o = function (v) { v = String(v == null ? '' : v); return '<td title="' + h(v.length > 60 ? v.slice(0, 600) : '') + '">' + h(v.length > 60 ? v.slice(0, 58) + '…' : v) + '</td>'; };
+    view.innerHTML = qtThanh(ten) + '<div class="card"><h2>' + h(tenThe) + ' <span class="muted small" style="font-weight:400">· trang tính ' + h(ten) + ' · ' + B.dong.length + ' dòng' + (q ? ' · đang lọc còn ' + ds.length : '') + '</span></h2>' +
+      '<p style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="qtTim" placeholder="Tìm trong bảng…" value="' + h(QT.tim) + '" style="width:260px;padding:7px 10px;border:1px solid #c9d6ee;border-radius:9px">' +
+      '<button class="btn" data-act="qtThem" data-b="' + h(ten) + '">+ Thêm dòng</button><button class="btn sm" data-act="qtCsv" data-b="' + h(ten) + '">Xuất CSV</button><button class="btn sm" data-act="qtTai" data-b="' + h(ten) + '">Tải lại bảng</button></p>' +
+      (ds.length ? '<div style="overflow:auto;max-height:68vh"><table class="tbl cn-bang"><thead><tr><th></th>' + cotHien.map(function (j) { return '<th>' + h(B.dau[j]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        ds.slice(0, 400).map(function (x) { return '<tr><td style="white-space:nowrap"><button class="btn sm" data-act="qtSua" data-b="' + h(ten) + '" data-r="' + x.so + '">Sửa</button> <button class="btn sm" data-act="qtXoa" data-b="' + h(ten) + '" data-r="' + x.so + '" style="color:#b42318">Xoá</button></td>' + cotHien.map(function (j) { return o(x.r[j]); }).join('') + '</tr>'; }).join('') +
+        '</tbody></table></div>' + (ds.length > 400 ? '<p class="muted small">Đang hiện 400 dòng đầu trên ' + ds.length + ' dòng – gõ ô tìm để thu hẹp.</p>' : '')
+        : '<p class="muted">' + (q ? 'Không có dòng nào khớp.' : 'Bảng chưa có dòng nào. Bấm «+ Thêm dòng».') + '</p>') + '</div>' +
+      (QT.sua && QT.sua.bang === ten ? qtKhungSua(B) : '');
+    var tim = document.getElementById('qtTim');
+    if (tim) tim.oninput = function () { QT.tim = tim.value; clearTimeout(tim._t); tim._t = setTimeout(function () { var vt = tim.selectionStart; veTrang().then(function () { var m = document.getElementById('qtTim'); if (m) { m.focus(); try { m.setSelectionRange(vt, vt); } catch (e) { /* bỏ qua */ } } }); }, 250); };
+  }
+  function qtKhungSua(B) {
+    var S0 = QT.sua, r = S0.dong ? B.dong[S0.dong - 2] : B.dau.map(function () { return ''; });
+    return '<div class="cn-phu"><div class="cn-hop"><h3>' + (S0.dong ? 'Sửa dòng ' + S0.dong : 'Thêm dòng mới') + ' · ' + h(S0.bang) + '</h3><div class="cn-o">' +
+      B.dau.map(function (c, j) { if (B.kin[j] || !String(c).trim()) return ''; var v = String(r[j] == null ? '' : r[j]);
+        return '<label><span>' + h(c) + '</span>' + (v.length > 70 || /\n/.test(v) ? '<textarea data-qo="' + j + '" rows="' + Math.min(8, Math.ceil(v.length / 80) + 1) + '">' + h(v) + '</textarea>' : '<input data-qo="' + j + '" value="' + h(v) + '">') + '</label>'; }).join('') +
+      '</div><p style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end"><button class="btn sm" data-act="qtHuy">Huỷ</button><button class="btn" data-act="qtLuu"' + (QT.ban ? ' disabled' : '') + '>' + (QT.ban ? 'Đang lưu…' : 'Lưu') + '</button></p></div></div>';
+  }
+  ACT.qtThem = function (el) { QT.sua = { bang: el.dataset.b, dong: 0 }; veTrang(); };
+  ACT.qtSua = function (el) { QT.sua = { bang: el.dataset.b, dong: +el.dataset.r }; veTrang(); };
+  ACT.qtHuy = function () { QT.sua = null; veTrang(); };
+  ACT.qtTai = function (el) { delete QT.bang[el.dataset.b]; veTrang(); };
+  ACT.qtLuu = async function () {
+    var S0 = QT.sua, B = QT.bang[S0.bang], gt = B.dau.map(function (c, j) { var e = document.querySelector('[data-qo="' + j + '"]'); return e ? e.value : ''; });
+    QT.ban = true;
+    try { await API.quanTri('kpi_bang_luu', { bang: S0.bang, dong: S0.dong, gia_tri: gt, cu: S0.dong ? B.dong[S0.dong - 2] : null }); toast(S0.dong ? 'Đã lưu' : 'Đã thêm dòng'); QT.sua = null; delete QT.bang[S0.bang]; LD.d = null; LD.prof = null; }
+    catch (e) { toast(e.message || String(e), true); }
+    QT.ban = false; veTrang();
+  };
+  ACT.qtXoa = async function (el) {
+    var ten = el.dataset.b, so = +el.dataset.r, B = QT.bang[ten], r = B.dong[so - 2];
+    if (!confirm('Xoá dòng ' + so + ' của bảng ' + ten + '?\n\n' + r.filter(function (x) { return String(x).trim(); }).slice(0, 4).join(' · ').slice(0, 200))) return;
+    try { await API.quanTri('kpi_bang_xoa', { bang: ten, dong: so, cu: r }); toast('Đã xoá'); delete QT.bang[ten]; LD.d = null; LD.prof = null; }
+    catch (e) { toast(e.message || String(e), true); }
+    veTrang();
+  };
+  ACT.qtCsv = function (el) {
+    var B = QT.bang[el.dataset.b], q = function (v) { v = String(v == null ? '' : v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var giu = B.dau.map(function (x, j) { return j; }).filter(function (j) { return !B.kin[j]; });
+    var txt = '﻿' + [B.dau].concat(B.dong).map(function (r) { return giu.map(function (j) { return q(r[j]); }).join(','); }).join('\r\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = el.dataset.b + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  };
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest('[data-act]'); if (!el) return;
     var fn = ACT[el.dataset.act]; if (fn) { ev.preventDefault(); fn(el, ev); }

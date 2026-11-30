@@ -62,7 +62,7 @@ window.KPI_API = (function () {
         var gioTT = (so(r[8]) + so(r[9])) * (ma === 'K01' ? q : 1);   // K01 kê theo giờ: mỗi đơn vị = giờ chuẩn bị + giờ thực hiện
         var ym = wd.slice(0, 7);
         (viec[ym] || (viec[ym] = [])).push({ u: ME, id: 'V' + (++stt), name: ten.slice(0, 200), type: (c && c.type) || String(r[3] || '').trim() || 'Khác', code: ma, qty: q,
-          g: tron(g), hrs: tron(gioTT, 2), sh: tron(q * (c ? c.hours : 1), 2), wd: wd, dl: '', dn: wd, by: '', lk: khoa ? 1 : 0, sc: khoa ? tron(P) : null,
+          g: tron(g), hrs: tron(gioTT, 2), sh: tron(q * (c ? c.hours : 1), 2), wd: wd, dl: ngayISO(r[19]), dn: ngayISO(r[20]) || wd, by: '',   // r[19], r[20]: hai cột bổ sung của KPIPHONG (hạn, ngày hoàn thành) lk: khoa ? 1 : 0, sc: khoa ? tron(P) : null,
           ev: String(r[18] || '').trim() ? 1 : 0, fb: 0, up: wd, H: H, Q: Q, T: T, so: soVanBan(String(r[18] || '')) || soVanBan(ten) });
       });
       var nay = homNay().slice(0, 7), ky = Object.keys(viec); if (ky.indexOf(nay) < 0) ky.push(nay);
@@ -142,7 +142,7 @@ window.KPI_API = (function () {
         status: !ds.length ? 'chua_lap' : cham === ds.length ? 'da_chot' : 'cho_duyet',
         trend: D.ky.slice(Math.max(0, i - 5), i + 1).map(function (k) { var v = D.viec[k] || [], gio = 0; v.forEach(function (t) { gio += t.sh; });
           return { periodId: k, name: kyOut(k, D.nay).name, p2: p2(v), status: v.length ? 'da_chot' : '', n: v.length, sh: tron(gio, 2), quota: tai.quota }; }),
-        tasks: ds.map(function (t) { return { id: t.id, name: t.name, type: t.type, code: t.code, qty: t.qty, wd: t.wd, dl: '', dn: t.dn, lk: t.lk, ev: t.ev, fb: 0, by: '', H: t.H, Q: t.Q, T: t.T, date: t.lk ? t.wd : '' }; }) };
+        tasks: ds.map(function (t) { return { id: t.id, name: t.name, type: t.type, code: t.code, qty: t.qty, wd: t.wd, dl: t.dl, dn: t.dn, lk: t.lk, ev: t.ev, fb: 0, by: '', H: t.H, Q: t.Q, T: t.T, date: t.lk ? t.wd : '' }; }) };
     },
     tvOpen: function () { return { key: 'ca-nhan' }; },
     /** Màn hình tivi: tháng hiện tại (chưa có việc thì tháng gần nhất có việc), cùng cách tính với phần mềm KPI. */
