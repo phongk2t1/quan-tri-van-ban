@@ -65,7 +65,21 @@ window.KPI_API = (function () {
       });
       var nay = homNay().slice(0, 7), ky = Object.keys(viec); if (ky.indexOf(nay) < 0) ky.push(nay);
       ky.sort();
-      return (DL = { ten: d.ho_ten || 'Cá nhân', dm: items, viec: viec, ky: ky, nay: nay });
+      // ---- bảng nền chép từ CSDL KPI (trang Quản trị): có thì dùng, chưa có thì giữ mặc định ----
+      var cot = function (bang, ten) { return bang && bang.length ? bang[0].map(function (x) { return String(x).trim(); }).indexOf(ten) : -1; };
+      var chuan = function (v) { return String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+/, ''); };
+      var N = d.nguoi || [], toi = null, sep = null, iC = cot(N, 'CCCD'), iTen = cot(N, 'Họ tên'), iCv = cot(N, 'Chức vụ'), iDv = cot(N, 'Mã đơn vị'), iPt = cot(N, 'CCCD người phụ trách'), iCap = cot(N, 'Cấp');
+      if (iC >= 0) N.slice(1).forEach(function (r) { if (chuan(r[iC]) === chuan(d.cccd)) toi = r; });
+      if (toi && iPt >= 0 && chuan(toi[iPt])) N.slice(1).forEach(function (r) { if (chuan(r[iC]) === chuan(toi[iPt])) sep = r; });
+      var V = d.don_vi || [], dv = [], jM = cot(V, 'Mã đơn vị'), jT = cot(V, 'Tên đơn vị'), jC = cot(V, 'Mã đơn vị cha');
+      if (jM >= 0 && jT >= 0) V.slice(1).forEach(function (r) { if (String(r[jM]).trim()) dv.push({ id: String(r[jM]).trim(), name: String(r[jT]).trim(), parentId: jC >= 0 ? String(r[jC]).trim() : '' }); });
+      var maDv = toi && iDv >= 0 ? String(toi[iDv]).trim() : '', coDv = dv.some(function (u) { return u.id === maDv; });
+      var MH = {}, B = d.mo_hinh || [];
+      if (B.length > 1) { var hd = B[0].map(function (x) { return String(x).trim(); }); B.slice(1).forEach(function (r) { var o = {}; hd.forEach(function (k, j) { if (k) o[k] = String(r[j] || ''); }); if (o.ma) MH[String(o.ma).trim()] = o; }); }
+      return (DL = { ten: (toi && iTen >= 0 && String(toi[iTen]).trim()) || d.ho_ten || 'Cá nhân', chucVu: toi && iCv >= 0 ? String(toi[iCv]).trim() : '', cap: toi && iCap >= 0 ? String(toi[iCap]).trim() : '',
+        donVi: coDv ? dv : DON_VI, maDv: coDv ? maDv : 'vp', tenDv: coDv ? dv.filter(function (u) { return u.id === maDv; })[0].name.split(/,\s*Cơ quan/i)[0].trim() : 'Văn phòng',
+        sep: sep ? { id: 'phu-trach', fullName: String(sep[iTen] || '').trim(), title: iCv >= 0 ? String(sep[iCv] || '').trim() : '', unitId: iDv >= 0 && dv.some(function (u) { return u.id === String(sep[iDv]).trim(); }) ? String(sep[iDv]).trim() : (coDv ? maDv : 'vp') } : null,
+        moHinh: MH, dm: items, viec: viec, ky: ky, nay: nay });
     }, function (e) { dangTai = null; throw e; }));
   }
   function kyOut(ym, nay) {
@@ -73,7 +87,11 @@ window.KPI_API = (function () {
     return { id: ym, name: 'Tháng ' + a[1] + '/' + a[0], type: 'thang', startDate: ym + '-01', endDate: cuoiThang(ym), deadline: cuoiThang(ym), status: ym === nay ? 'mo' : 'chot', phase: ym === nay ? 'mo' : 'chot' };
   }
   function nguoi(D) {
-    return { id: ME, unitId: 'vp', fullName: D.ten, title: '', level: 'canbo', managerId: '', selfEval: true, isAdmin: true, active: true, mustChange: false, isStaff: false, isVoter: false, extra: [] };
+    return { id: ME, unitId: D.maDv, fullName: D.ten, title: D.chucVu, level: 'canbo', managerId: D.sep ? D.sep.id : '', selfEval: true, isAdmin: true, active: true, mustChange: false, isStaff: false, isVoter: false, extra: [] };
+  }
+  /** Người phụ trách đánh giá (lấy từ bảng NguoiDung): không tự kê, chỉ để các công cụ biết ai là người chấm. */
+  function nguoiSep(D) {
+    return { id: D.sep.id, unitId: D.sep.unitId, fullName: D.sep.fullName, title: D.sep.title, level: 'truong', managerId: '', selfEval: false, isAdmin: false, active: true, mustChange: false, isStaff: false, isVoter: false, extra: [] };
   }
   /** Chỉ số của một tháng, cùng công thức với phần mềm KPI: G, G×H, G×H×Q, G×H×T, P, số việc, số việc đã chấm. */
   function p2(ds) {
@@ -84,7 +102,7 @@ window.KPI_API = (function () {
   }
   var HANH_DONG = {
     bootstrap: function (D) {
-      return { user: nguoi(D), hasReports: true, units: DON_VI, periods: D.ky.slice().reverse().map(function (k) { return kyOut(k, D.nay); }) };
+      return { user: nguoi(D), hasReports: true, units: D.donVi, periods: D.ky.slice().reverse().map(function (k) { return kyOut(k, D.nay); }) };
     },
     catalog: function (D) { return { items: D.dm }; },
     leaderBoard: function (D, d) {
@@ -93,18 +111,21 @@ window.KPI_API = (function () {
       var ds = D.viec[ym] || [], cham = ds.filter(function (t) { return t.lk; }).length;
       var truoc = i > 0 ? { name: kyOut(D.ky[i - 1], D.nay).name, p2: p2(D.viec[D.ky[i - 1]]) } : null;
       return { today: homNay(), period: kyOut(ym, D.nay), prev: truoc, admin: true,
-        people: [{ user: nguoi(D), status: !ds.length ? 'chua_lap' : cham === ds.length ? 'da_chot' : 'cho_duyet', taskCount: ds.length, p2: p2(ds), reports: 0 }],
+        people: [{ user: nguoi(D), status: !ds.length ? 'chua_lap' : cham === ds.length ? 'da_chot' : 'cho_duyet', taskCount: ds.length, p2: p2(ds), reports: 0 }]
+          .concat(D.sep ? [{ user: nguoiSep(D), status: 'khong_ke', taskCount: 0, p2: p2([]), reports: 1 }] : []),
         tasks: ds.map(function (t) { var o = {}; Object.keys(t).forEach(function (k) { if (k !== 'H' && k !== 'Q' && k !== 'T') o[k] = t[k]; }); return o; }),
         load: { year: TAI.year, day: TAI.day, over: TAI.over, under: TAI.under, months: 1, quota: tron(TAI.year / 12, 2) } };
     },
-    ldModel: function () { return { item: null }; },   // phần «Giải thích công cụ»: dùng nội dung gốc đi kèm (ld8-mh.js)
+    /** «Giải thích công cụ»: lấy từ trang tính mo_hinh (chép từ CSDL KPI); chưa có thì trang dùng nội dung gốc đi kèm (ld8-mh.js). */
+    ldModel: function (D, d) { var r = D.moHinh[String(d.id || '')];
+      return { item: r ? { id: r.ma, title: r.cong_cu || '', tacGia: r.tac_gia || '', mucDich: r.muc_dich || '', cachLam: r.cach_lam || '', cachDoc: r.cach_doc || '', luuY: r.luu_y || '', taiLieu: r.tai_lieu || '' } : null }; },
     /** Hồ sơ cán bộ: chỉ số kỳ đang chọn, 6 kỳ gần nhất, danh sách công việc. */
     leaderProfile: function (D, d) {
       var ym = String(d.periodId || ''), i = D.ky.indexOf(ym);
       if (i < 0) throw new Error('Không có kỳ ' + ym);
       var ds = D.viec[ym] || [], tai = { year: TAI.year, day: TAI.day, over: TAI.over, under: TAI.under, months: 1, quota: tron(TAI.year / 12, 2) };
       var cham = ds.filter(function (t) { return t.lk; }).length;
-      return { today: homNay(), period: kyOut(ym, D.nay), owner: nguoi(D), managerName: '', mgrComment: '', result: '', load: tai, redo: 0, fbs: 0,
+      return { today: homNay(), period: kyOut(ym, D.nay), owner: nguoi(D), managerName: D.sep ? D.sep.fullName : '', mgrComment: '', result: '', load: tai, redo: 0, fbs: 0,
         status: !ds.length ? 'chua_lap' : cham === ds.length ? 'da_chot' : 'cho_duyet',
         trend: D.ky.slice(Math.max(0, i - 5), i + 1).map(function (k) { var v = D.viec[k] || [], gio = 0; v.forEach(function (t) { gio += t.sh; });
           return { periodId: k, name: kyOut(k, D.nay).name, p2: p2(v), status: v.length ? 'da_chot' : '', n: v.length, sh: tron(gio, 2), quota: tai.quota }; }),
@@ -116,22 +137,31 @@ window.KPI_API = (function () {
       var today = homNay(), co = D.ky.filter(function (k) { return k <= D.nay && (D.viec[k] || []).length; }), ym = (D.viec[D.nay] || []).length ? D.nay : (co[co.length - 1] || D.nay);
       var ds = D.viec[ym] || [], L = { year: TAI.year, day: TAI.day, over: TAI.over, under: TAI.under, months: 1, quota: tron(TAI.year / 12, 2) };
       var t0 = new Date(today + 'T00:00:00Z'), mon = new Date(t0 - ((t0.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
-      var P = { id: ME, name: D.ten, dept: 'vp', deptName: 'Văn phòng', dn: 0, dh: 0, mn: 0, mh: 0, wk: 0 }, U = { id: 'vp', name: 'Văn phòng', people: 1, n: 0, h: 0, dn: 0, dh: 0, lk: 0 };
+      var P = { id: ME, name: D.ten, dept: 'vp', deptName: D.tenDv, dn: 0, dh: 0, mn: 0, mh: 0, wk: 0 }, U = { id: 'vp', name: D.tenDv, people: 1, n: 0, h: 0, dn: 0, dh: 0, lk: 0 };
       var dem = {}, gioNgay = {}, cho = 0;
       ds.forEach(function (t) { P.mn++; P.mh += t.sh; U.n++; U.h += t.sh; if (t.lk) U.lk++; else cho++; dem[t.wd] = (dem[t.wd] || 0) + 1; gioNgay[t.wd] = (gioNgay[t.wd] || 0) + t.sh; if (t.wd >= mon && t.wd <= today) P.wk += t.sh; });
       var day = today; if (!dem[today]) { var cac = Object.keys(dem).filter(function (x) { return x <= today; }).sort(); if (cac.length) day = cac[cac.length - 1]; }
       var feed = []; ds.forEach(function (t) { if (t.wd !== day) return; P.dn++; P.dh += t.sh; U.dn++; U.dh += t.sh;
         feed.push({ t: '', who: P.name, dept: P.deptName, name: t.name.slice(0, 110), type: t.type, h: tron(t.sh, 2), lk: t.lk, full: t.lk && t.g > 0 && t.sc >= t.g - 1e-6 ? 1 : 0 }); });
+      // «Ngày này tháng trước»: cùng số ngày ở tháng liền trước; tháng trước không có việc đúng ngày đó thì lấy ngày gần nhất trước đó
+      var a = today.split('-'), dTruoc = new Date(+a[0], +a[1] - 2, 1), ymT = dTruoc.getFullYear() + '-' + ('0' + (dTruoc.getMonth() + 1)).slice(-2);
+      var mucTieu = ymT + '-' + a[2], dsT = D.viec[ymT] || [], cacNgay = {}; dsT.forEach(function (t) { cacNgay[t.wd] = 1; });
+      var ngayT = cacNgay[mucTieu] ? mucTieu : (Object.keys(cacNgay).filter(function (x) { return x <= mucTieu; }).sort().pop() || Object.keys(cacNgay).sort()[0] || '');
+      var thangTruoc = { ngay: ngayT || mucTieu, dung: ngayT === mucTieu, ds: dsT.filter(function (t) { return t.wd === ngayT; }).map(function (t) {
+        return { t: '', who: P.name, dept: P.deptName, name: t.name.slice(0, 110), type: t.type, h: tron(t.sh, 2), lk: t.lk, full: t.lk && t.g > 0 && t.sc >= t.g - 1e-6 ? 1 : 0 }; }) };
       var pct = L.quota > 0 ? tron(P.mh / L.quota) : 0, nguoiTv = { id: P.id, name: P.name, dept: P.dept, deptName: P.deptName, dn: P.dn, dh: tron(P.dh, 2), mn: P.mn, mh: tron(P.mh, 2), wk: tron(P.wk, 2), pct: pct };
       U.h = tron(U.h, 2); U.dh = tron(U.dh, 2); U.pct = pct;
       return { now: new Date().toISOString(), today: today, day: day, period: { id: ym, name: kyOut(ym, D.nay).name, startDate: ym + '-01', endDate: cuoiThang(ym) }, load: L,
         month: { staff: 1, n: U.n, h: U.h, lk: U.lk, wait: cho, over: pct >= L.over ? 1 : 0, low: pct < L.under ? 1 : 0, pct: pct },
-        units: [U], people: [nguoiTv], feed: feed.reverse().slice(0, 40),
+        units: [U], people: [nguoiTv], feed: thangTruoc.ds, feedDay: thangTruoc.ngay, feedDung: thangTruoc.dung,
+        dayTasks: feed.slice().reverse().slice(0, 60),   // việc trong ngày, mới kê đứng trước
         flags: { noDate: 0, dueToday: 0, over24: Object.keys(gioNgay).filter(function (k) { return gioNgay[k] > 24; }).length, week55: P.wk >= 55 ? [P.name] : [] } };
     }
   };
   return {
     lamMoi: function () { DL = null; dangTai = null; },
+    /** Trang Quản trị: tình trạng các bảng / chép bảng còn thiếu từ CSDL KPI (máy chủ kiểm tra phiên QUẢN TRỊ). */
+    quanTri: function (lenh, them) { var g = { hanh_dong: lenh, phien: kho.doc('qt_phien') }; Object.keys(them || {}).forEach(function (k) { g[k] = them[k]; }); return goi(g).then(function (d) { DL = null; dangTai = null; return d; }); },
     call: function (ten, d) {
       if (ten === 'tvBoard') { DL = null; dangTai = null; }   // tivi: mỗi lần hỏi là đọc lại bảng tính
       if (!HANH_DONG[ten]) return Promise.reject(new Error('Bản cá nhân không có chức năng «' + ten + '»'));

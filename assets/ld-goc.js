@@ -357,7 +357,7 @@
   });
 
   /* ======================= KHUNG CỦA BẢN CÁ NHÂN ======================= */
-  var MUC = [['ldtong', 'Tổng quan'], ['ldcanbo', 'Khối lượng theo cán bộ'], ['ldhoso', 'Hồ sơ cán bộ'], ['kpild', 'KPI lãnh đạo (15 công cụ)'], ['chieutivi', 'Chiếu tivi']];
+  var MUC = [['ldtong', 'Tổng quan'], ['ldcanbo', 'Khối lượng theo cán bộ'], ['ldhoso', 'Hồ sơ cán bộ'], ['kpild', 'KPI lãnh đạo (15 công cụ)'], ['chieutivi', 'Chiếu tivi'], ['quantri', 'Quản trị']];
   var luot = 0;
   var lamMoiGoc = ACT.ldReload;
   ACT.ldReload = function () { API.lamMoi(); lamMoiGoc(); };   // «Làm mới số liệu»: đọc lại bảng tính
@@ -369,7 +369,8 @@
     var my = ++luot, p = location.hash.replace(/^#\/?/, '').split('/'), route = p[0] || 'ldcanbo', arg = p[1] ? decodeURIComponent(p[1]) : '';
     if (!MUC.some(function (m) { return m[0] === route; })) route = 'ldcanbo';
     document.getElementById('cn-nav').innerHTML = MUC.map(function (m) { return '<a href="#/' + m[0] + '" class="' + (m[0] === route ? 'on' : '') + '">' + h(m[1]) + '</a>'; }).join('');
-    document.getElementById('cn-ky').style.visibility = route === 'kpild' ? 'hidden' : 'visible';
+    document.getElementById('cn-ky').style.visibility = route === 'kpild' || route === 'quantri' ? 'hidden' : 'visible';
+    if (route === 'quantri') return veQuanTri(my);
     if (route === 'chieutivi') { location.href = 'tivi-kpi.html#k=ca-nhan'; return; }
     if (route === 'kpild') { view.innerHTML = '<iframe src="kpi-lanh-dao.html?khung=1" title="KPI lãnh đạo – 15 công cụ" style="display:block;width:100%;height:calc(100vh - 70px);min-height:560px;border:0;border-radius:14px;background:#f4f7fc"></iframe>'; return; }
     if (!view.querySelector('.ld')) view.innerHTML = '<div class="loading">Đang tải số liệu…</div>';
@@ -381,6 +382,35 @@
       if (my === luot) view.innerHTML = html;
     } catch (e) { if (my === luot) view.innerHTML = '<div class="card">Chưa lấy được số liệu: ' + h(e.message || e) + '</div>'; }
   }
+  /* ---- Quản trị: tình trạng các bảng dữ liệu + chép bảng còn thiếu từ CSDL của phần mềm KPI ---- */
+  var QT = { d: null, kq: null, ban: false };
+  async function veQuanTri(my) {
+    if (!QT.d) view.innerHTML = '<div class="loading">Đang kiểm tra các bảng dữ liệu…</div>';
+    try { QT.d = await API.quanTri('kpi_bang'); } catch (e) { if (my === luot) view.innerHTML = '<div class="card"><h2>Quản trị</h2><p>' + h(e.message || e) + '</p></div>'; return; }
+    if (my !== luot) return;
+    var d = QT.d, thieu = d.bang.filter(function (b) { return !b.co; }).length, kq = {};
+    (QT.kq || []).forEach(function (x) { kq[x.ten] = x.kq; });
+    var dong = function (b, goc) { return '<tr><td><b>' + h(b.ten) + '</b></td><td>' + h(b.mo_ta || (goc ? 'Dữ liệu gốc của bản cá nhân' : '')) + '</td><td>' + (b.co ? '<span class="badge b-green">Đã có</span>' : '<span class="badge b-amber">Còn thiếu</span>') + '</td><td style="text-align:right">' + (b.co ? b.dong : '–') + '</td><td>' + h(kq[b.ten] || '') + '</td></tr>'; };
+    view.innerHTML = '<div class="card"><h2>Quản trị – các bảng dữ liệu của bản cá nhân</h2>' +
+      '<p class="muted" style="margin:6px 0 12px">Số liệu công việc lấy từ trang <b>KPIPHONG</b>. Các bảng nền bên dưới chép từ cơ sở dữ liệu của phần mềm KPI cơ quan để các công cụ có đủ thông tin (họ tên, chức vụ, đơn vị, người phụ trách đánh giá, kỳ, cấu hình, phần giải thích 15 công cụ). ' +
+      '<b>Chỉ chép dữ liệu của riêng Sếp</b>: bảng có cột CCCD chỉ lấy dòng của Sếp; không chép mật khẩu, khoá bí mật và nhật ký của cả cơ quan.</p>' +
+      '<p style="margin:0 0 12px"><button class="btn" data-act="qtChep"' + (QT.ban ? ' disabled' : '') + '>' + (QT.ban ? 'Đang chép…' : 'Chép các bảng còn thiếu từ CSDL KPI' + (thieu ? ' (' + thieu + ' bảng)' : '')) + '</button> ' +
+      '<button class="btn sm" data-act="qtChepLai"' + (QT.ban ? ' disabled' : '') + '>Chép lại tất cả (ghi đè bản đang có)</button> ' +
+      '<a class="btn sm" href="' + h(d.url) + '" target="_blank" rel="noopener">Mở bảng tính để sửa ↗</a> <button class="btn sm" data-act="qtXem">Kiểm tra lại</button></p>' +
+      '<table class="tbl" style="width:100%"><thead><tr><th>Bảng</th><th>Nội dung</th><th>Tình trạng</th><th style="text-align:right">Số dòng</th><th>Lần chép vừa rồi</th></tr></thead><tbody>' +
+      d.khac.map(function (b) { return dong(b, true); }).join('') + d.bang.map(function (b) { return dong(b); }).join('') + '</tbody></table>' +
+      '<p class="muted small" style="margin-top:10px">Sửa họ tên, chức vụ, người phụ trách… ngay trên bảng tính (trang NguoiDung, DonVi, mo_hinh) rồi bấm «Kiểm tra lại»; các trang khác bấm «Làm mới số liệu».</p></div>';
+  }
+  async function qtChep(ghiDe) {
+    if (ghiDe && !confirm('Chép lại TẤT CẢ các bảng nền từ CSDL KPI và ghi đè bản đang có trong bảng tính cá nhân? (KPIPHONG, DM_SAN_PHAM, KE_KHAI không bị đụng tới.)')) return;
+    QT.ban = true; veTrang();
+    try { var r = await API.quanTri('kpi_sao_chep', { ghi_de: !!ghiDe }); QT.kq = r.ket_qua; toast('Đã chép xong'); LD.d = null; LD.prof = null; }
+    catch (e) { toast(e.message || String(e), true); }
+    QT.ban = false; QT.d = null; veTrang();
+  }
+  ACT.qtChep = function () { qtChep(false); };
+  ACT.qtChepLai = function () { qtChep(true); };
+  ACT.qtXem = function () { QT.d = null; API.lamMoi(); veTrang(); };
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest('[data-act]'); if (!el) return;
     var fn = ACT[el.dataset.act]; if (fn) { ev.preventDefault(); fn(el, ev); }
