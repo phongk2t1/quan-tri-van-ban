@@ -169,7 +169,7 @@ body.night .wrap { opacity: .42; transition: opacity 2s; } .wrap { transition: o
   <footer class="tick"><b>⚠ CẦN LƯU Ý</b><div class="mv"><div id="tk"></div></div></footer>
 </div>
 
-<script src="assets/kpi-ca-nhan.js?v=2611301925"></script>
+<script src="assets/kpi-ca-nhan.js?v=2611301932"></script>
 <script>
 /* ===== Màn hình tivi: lấy số liệu thật qua hành động tvBoard (kèm mã trình chiếu), đọc từ cơ sở dữ liệu của phần mềm, mỗi giờ một lần ===== */
 var API = window.KPI_API, D = null, PREV = {}, KEY = '', Q = 158.67, lastOk = 0, failing = false;
@@ -385,6 +385,18 @@ else {
     li.className = kind;
     li.innerHTML = '<time></time><div><b>' + (f.so ? 'Số ' + esc(f.so) : esc(f.type)) + '</b><small>' + esc(f.name) + '</small></div><span class="tag ' + kind + '">' + (f.full ? 'đạt 100%' : f.lk ? 'đã chấm' : nf(f.h, 1) + ' giờ') + '</span>';
     var ul = $('feed'); ul.appendChild(li); while (ul.children.length > 7) ul.removeChild(ul.firstChild);
+  };
+  // «Gợi ý cho lãnh đạo»: lần lượt từng VĂN BẢN ĐÃ ĐỌC CẦN XỬ LÝ (chưa dự thảo, chưa hoàn thành) kèm hạn xử lý; hạn gần đứng trước
+  tips = function () {
+    var ds = (D && D.canXuLy) || [], nay = new Date(D.today + 'T00:00:00');
+    if (!ds.length) return [['✓', 'rgba(61,220,132,.2)', 'var(--gn)', 'Văn bản cần xử lý', 'Không còn văn bản nào chờ xử lý', 'Mọi văn bản robot đã đọc và cần xử lý đều đã có dự thảo hoặc đã hoàn thành.']];
+    return ds.slice(0, 30).map(function (v, i) {
+      var con = v.han ? Math.round((new Date(v.han + 'T00:00:00') - nay) / 864e5) : null;
+      var gap = con != null && con <= 3, mau = con == null ? 'var(--bl)' : con < 0 ? 'var(--rd)' : gap ? 'var(--gold)' : 'var(--gn)';
+      var nen = con == null ? 'rgba(79,155,255,.2)' : con < 0 ? 'rgba(255,93,108,.2)' : gap ? 'rgba(245,196,81,.2)' : 'rgba(61,220,132,.2)';
+      var han = con == null ? 'chưa đặt hạn xử lý' : 'hạn ' + fd(v.han) + (con < 0 ? ' · QUÁ HẠN ' + (-con) + ' ngày' : con === 0 ? ' · HÔM NAY' : ' · còn ' + con + ' ngày');
+      return [con != null && con < 0 ? '!' : '◷', nen, mau, 'Cần xử lý ' + (i + 1) + '/' + ds.length + ' · ' + han, v.so ? 'Số ' + v.so : 'Văn bản đến', v.ty];
+    });
   };
   var veGoc = draw;
   draw = function () {
