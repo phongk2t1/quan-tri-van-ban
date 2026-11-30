@@ -169,7 +169,7 @@ body.night .wrap { opacity: .42; transition: opacity 2s; } .wrap { transition: o
   <footer class="tick"><b>⚠ CẦN LƯU Ý</b><div class="mv"><div id="tk"></div></div></footer>
 </div>
 
-<script src="assets/kpi-ca-nhan.js?v=2611301856"></script>
+<script src="assets/kpi-ca-nhan.js?v=2611301915"></script>
 <script>
 /* ===== Màn hình tivi: lấy số liệu thật qua hành động tvBoard (kèm mã trình chiếu), đọc từ cơ sở dữ liệu của phần mềm, mỗi giờ một lần ===== */
 var API = window.KPI_API, D = null, PREV = {}, KEY = '', Q = 158.67, lastOk = 0, failing = false;
@@ -349,6 +349,39 @@ else {
   window.addEventListener('resize', function () { if (D) drawBoard(); });
   document.addEventListener('click', function (e) { if (!e.target.closest('a') && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(function () { /* tivi không cho thì thôi */ }); });
 }
+</script>
+
+<script>
+/* BẢN CÁ NHÂN - chèn bởi scripts/dung_dashboard_ca_nhan.py */
+(function () {
+  var viTri = 0, soDong = 8, hen = null;
+  function veBang() {
+    var box = $('lb'), ds = (D && D.dayTasks) || [], H = box.clientHeight, gap = H * 0.018, rh = (H - gap * (soDong - 1)) / soDong;
+    $('lbTitle').textContent = 'Bảng vàng ngày ' + fd(D.day);
+    $('lbSub').textContent = (D.day === D.today ? 'hôm nay' : 'ngày gần nhất có việc') + ' · ' + ds.length + ' việc · mới đến cũ' + (ds.length > soDong ? ' · tự chạy lên' : '');
+    box.style.setProperty('--rh', rh + 'px');
+    Object.keys(ROWS).forEach(function (id) { ROWS[id].remove(); delete ROWS[id]; });
+    [].forEach.call(box.querySelectorAll('.row,.empty'), function (e) { e.remove(); });
+    if (!ds.length) { var e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Hôm nay chưa có việc nào được kê. Việc đầu tiên trong ngày sẽ hiện ở đây.'; box.appendChild(e); return; }
+    var n = Math.min(soDong, ds.length);
+    for (var i = 0; i < n; i++) {
+      var k = (viTri + i) % ds.length, t = ds[k], el = document.createElement('div');
+      el.className = 'row' + (k < 3 ? ' t' + (k + 1) : '');
+      el.style.transform = 'translateY(' + ((i + 1) * (rh + gap)) + 'px)';
+      el.innerHTML = '<span class="rk">' + (k + 1) + '</span><span class="av">' + (t.full ? '★' : t.lk ? '✓' : '•') + '</span><span class="nm"><b>' + esc(t.name) + '</b><small>' + esc(t.type) + '</small></span>' +
+        '<span class="v"><b>' + nf(t.h, 1) + '</b><small>giờ chuẩn</small></span>';
+      box.appendChild(el);
+      (function (el, i) { requestAnimationFrame(function () { el.style.transform = 'translateY(' + (i * (rh + gap)) + 'px)'; }); })(el, i);
+    }
+  }
+  drawBoard = function () { if (!D) return; veBang(); if (!hen) hen = setInterval(function () { if (D && (D.dayTasks || []).length > soDong) { viTri = (viTri + 1) % D.dayTasks.length; veBang(); } }, 4000); };
+  var veGoc = draw;
+  draw = function () {
+    veGoc();
+    var h3 = $('feedSub').parentNode; if (h3 && h3.firstChild && h3.childNodes[1]) h3.childNodes[1].nodeValue = 'Công việc ngày này tháng trước';
+    $('feedSub').textContent = 'ngày ' + fd(D.feedDay) + (D.feedDung ? '' : ' (gần nhất có việc)') + ' · ' + D.feed.length + ' việc · cuộn từ dưới lên';
+  };
+})();
 </script>
 </body>
 </html>
