@@ -78,6 +78,24 @@
   }
 
   // ---------- đọc ảnh chụp ----------
+  // ---------- MỞ LÀ CÓ: giữ bản dữ liệu vừa xem ngay trên thiết bị (đã che văn bản mật từ trên máy), mở trang là hiện tức thì rồi làm mới ngầm ----------
+  const dem = {
+    doc(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } },
+    ghi(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* đầy bộ nhớ / trình duyệt chặn → lần sau mở chậm hơn, không sao */ } },
+    xoaHet() { try { Object.keys(localStorage).filter(k => k === "qt_anh" || k.startsWith("qt_kpi_")).forEach(k => localStorage.removeItem(k)); } catch (e) { /* bỏ qua */ } }
+  };
+  const veLai = () => {   // dữ liệu mới về → vẽ lại màn hình đang mở (không làm gì nếu Sếp đang gõ dở)
+    const o = document.activeElement;
+    if (o && /^(INPUT|TEXTAREA|SELECT)$/.test(o.tagName)) return;
+    try { if (/kpi\.html$/.test(location.pathname)) { if (typeof window.tai === "function") window.tai(); } else if (typeof window.taiLai === "function") window.taiLai(); } catch (e) { /* giao diện chưa sẵn sàng */ }
+  };
+  function nhanAnh(duLieu, luc) { const moi = {}; Object.keys(duLieu || {}).forEach(k => { try { moi[k] = JSON.parse(duLieu[k]); } catch (e) { /* phần hỏng → dùng khung rỗng */ } }); DL = moi; LUC = luc || {}; }
+  function moTuBoNhoDem() {
+    const a = kho.doc("qt_phien") ? dem.doc("qt_anh") : null;
+    if (!a || !a.du_lieu) return false;
+    nhanAnh(a.du_lieu, a.luc); moCua(); nhan();
+    return true;
+  }
   async function nap() {
     if (!kho.doc("qt_phien")) { hienDangNhap(""); return false; }
     let d;
@@ -85,11 +103,12 @@
     catch (e) { if (!Object.keys(DL).length) hienDangNhap("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại."); return false; }
     if (d.het_phien) { kho.xoa("qt_phien"); hienDangNhap("Phiên đăng nhập đã hết hạn. Mời đăng nhập lại."); return false; }
     if (d.loi) { hienDangNhap(d.loi); return false; }
-    const moi = {};
-    Object.keys(d.du_lieu || {}).forEach(k => { try { moi[k] = JSON.parse(d.du_lieu[k]); } catch (e) { /* phần hỏng → dùng khung rỗng */ } });
-    DL = moi; LUC = d.luc || {};
+    const doi = JSON.stringify(d.luc || {}) !== JSON.stringify(LUC), daCo = Object.keys(DL).length > 0;
+    nhanAnh(d.du_lieu, d.luc);
+    dem.ghi("qt_anh", {du_lieu: d.du_lieu, luc: d.luc});
     moCua();
     nhan();
+    if (doi && daCo) veLai();   // đang hiện bản cũ (từ bộ nhớ đệm hoặc lượt trước) mà máy vừa gửi bản mới → vẽ lại
     if (!document.hidden) goMay();   // báo máy «trang web đang mở» → máy hỏi hàng chờ dày hơn, bấm nút không phải đợi lâu
     return true;
   }
@@ -201,10 +220,23 @@
     if (r.loi) throw new LoiNhap(r.loi);
     return r;
   }
+  async function layNgay(ng) {
+    const luc = Date.now(), r = await mayChu({hanh_dong: "kpi_viec_ds", ngay: ng});
+    if (VIEC[ng] && VIEC[ng].t > luc) return VIEC[ng];   // trong lúc chờ Sếp vừa thêm / sửa việc → bản đang giữ mới hơn, không đè
+    const cu = VIEC[ng], moi = {viec: r.viec || [], tong: r.tong, muc_tieu: r.muc_tieu || {}, t: Date.now()};
+    VIEC[ng] = moi;
+    dem.ghi("qt_kpi_" + ng, {viec: moi.viec, tong: moi.tong, muc_tieu: moi.muc_tieu});
+    moi.doi = !cu || JSON.stringify([cu.viec, cu.tong, cu.muc_tieu]) !== JSON.stringify([moi.viec, moi.tong, moi.muc_tieu]);
+    return moi;
+  }
+  const DANG_LAM_MOI = {};
   async function taiNgay(ng, ep) {
-    if (!ep && VIEC[ng] && Date.now() - VIEC[ng].t < 3000) return VIEC[ng];
-    const r = await mayChu({hanh_dong: "kpi_viec_ds", ngay: ng});
-    VIEC[ng] = {viec: r.viec || [], tong: r.tong, muc_tieu: r.muc_tieu || {}, t: Date.now()};
+    if (ep) return layNgay(ng);
+    if (!VIEC[ng]) { const c = dem.doc("qt_kpi_" + ng); if (c && c.viec) VIEC[ng] = {...c, t: 0}; }   // mở trang: hiện ngay bản đã xem lần trước
+    if (!VIEC[ng]) return layNgay(ng);
+    if (Date.now() - VIEC[ng].t > 3000 && !DANG_LAM_MOI[ng]) {   // rồi hỏi máy chủ ngầm phía sau; có gì khác thì vẽ lại
+      DANG_LAM_MOI[ng] = layNgay(ng).then(m => { if (m.doi) veLai(); }).catch(() => {}).finally(() => { DANG_LAM_MOI[ng] = null; });
+    }
     return VIEC[ng];
   }
   const luuViec = async (ng, x) => {   // ghi một việc rồi cập nhật ngay bản đang giữ trong trình duyệt
@@ -213,6 +245,7 @@
     const v = VIEC[ng] || (VIEC[ng] = {viec: [], tong: null, muc_tieu: {}, t: 0});
     v.viec = v.viec.filter(o => o.khoa !== x.khoa).concat(x.da_xoa === "1" ? [] : [x]);
     v.t = Date.now();
+    dem.ghi("qt_kpi_" + ng, {viec: v.viec, tong: v.tong, muc_tieu: v.muc_tieu});
   };
   const timViecDaTai = id => { const k = SO_KHOA.get(Number(id)); for (const ng of Object.keys(VIEC)) { const x = VIEC[ng].viec.find(o => o.khoa === k); if (x) return [ng, x]; } return [null, null]; };
   const danhMuc = () => (lay("kpi-ngay/nguon-tim") || {}).dm || [];
@@ -369,7 +402,7 @@
     await sanSang;
     const [duongDayDu, ts] = u.split("?"), duong = duongDayDu.replace(/^\/api\//, ""), q = new URLSearchParams(ts || "");
     if (((o && o.method) || "GET").toUpperCase() !== "GET") {
-      if (duong === "dang-xuat") { try { await goi({hanh_dong: "dang_xuat", phien: kho.doc("qt_phien")}); } catch (e) { /* mất mạng vẫn xoá phiên trên trình duyệt */ } kho.xoa("qt_phien"); kho.xoa("qt_ten"); kho.xoa("qt_vai"); return tra({ok: true}); }
+      if (duong === "dang-xuat") { try { await goi({hanh_dong: "dang_xuat", phien: kho.doc("qt_phien")}); } catch (e) { /* mất mạng vẫn xoá phiên trên trình duyệt */ } kho.xoa("qt_phien"); kho.xoa("qt_ten"); kho.xoa("qt_vai"); dem.xoaHet(); return tra({ok: true}); }
       if (QUA_MAY.test(duong)) {   // tự nhập KPI: gửi về máy làm thật
         let than = {}; try { than = JSON.parse((o && o.body) || "{}"); } catch (e) { than = {}; }
         const hd = duong.split("/")[1], ng = q.get("ngay") || homNay();
@@ -406,6 +439,6 @@
   }, true);
 
   window.WEB_CHI_XEM = {nap, hienDangNhap, timViec, dongKpi};
-  const batDau = () => { nap(); setInterval(() => { if (kho.doc("qt_phien")) nap(); }, 300000); };   // 5 phút đọc lại ảnh chụp một lần
+  const batDau = () => { moTuBoNhoDem(); nap(); setInterval(() => { if (kho.doc("qt_phien")) nap(); }, 300000); };   // 5 phút đọc lại ảnh chụp một lần
   if (document.body) batDau(); else document.addEventListener("DOMContentLoaded", batDau);
 })();
