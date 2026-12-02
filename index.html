@@ -357,6 +357,65 @@ main{padding-top:26px}
   main{padding-bottom:110px}
   .thong-bao{bottom:92px;right:12px;left:12px;max-width:none}
 }
+
+/* ===== MÀN HÌNH MÔ PHỎNG «ROBOT LẤY VĂN BẢN ĐI» (cùng phong cách «Siêu não KPI») ===== */
+#vdn{position:fixed;inset:0;z-index:60;display:none;color:#e2e8f0;background:radial-gradient(900px 600px at 28% 30%,#1e1b4b 0,transparent 65%),radial-gradient(700px 500px at 85% 82%,#0c4a6e 0,transparent 60%),#050716}
+#vdn.mo{display:grid;grid-template-columns:minmax(0,1fr) 400px}
+#vdn .vdn-ve{position:relative;min-height:0;display:flex;flex-direction:column}
+#vdn .vdn-dau{display:flex;align-items:center;gap:12px;padding:16px 22px 0;flex-wrap:wrap}
+#vdn .vdn-dau h3{margin:0;font-size:19px;font-weight:800;letter-spacing:.6px;background:linear-gradient(90deg,#67e8f9,#c4b5fd,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent}
+#vdn .vdn-so{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+#vdn .vdn-so span{font-size:12.5px;padding:5px 11px;border-radius:999px;background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.22);color:#e2e8f0}
+#vdn .vdn-so b{color:#67e8f9}
+#vdnSvg{flex:1;width:100%;min-height:0}
+#vdn .vdn-phai{display:flex;flex-direction:column;min-height:0;background:rgba(8,12,34,.72);border-left:1px solid rgba(148,163,184,.18);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#vdn .vdn-phai h4{margin:0;padding:16px 18px 10px;font-size:14px;letter-spacing:.8px;text-transform:uppercase;color:#a5b4fc;display:flex;align-items:center;gap:8px}
+#vdn .vdn-phai h4 i{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399;animation:vdnNhay 1s infinite}
+#vdn .vdn-phai.xong h4 i{animation:none}
+#vdnDong{flex:1;overflow:auto;padding:0 14px 10px;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#vdn .nd{padding:6px 9px;border-radius:9px;margin-bottom:4px;background:rgba(148,163,184,.07);border-left:3px solid #475569;animation:vdnVao .3s ease-out;word-break:break-word;color:#cbd5e1}
+#vdn .nd time{color:#64748b;margin-right:7px}
+#vdn .nd.tot{border-left-color:#34d399;color:#d1fae5}#vdn .nd.canh{border-left-color:#fbbf24;color:#fde68a}#vdn .nd.loi{border-left-color:#f87171;color:#fecaca}
+#vdn .vdn-cuoi{padding:12px 14px calc(14px + env(safe-area-inset-bottom));border-top:1px solid rgba(148,163,184,.18);display:grid;gap:8px}
+#vdn .vdn-cuoi button{padding:13px;border-radius:14px;font-weight:700;font-size:15px;border:0;cursor:pointer;font-family:inherit}
+#vdn .vdn-xem{background:linear-gradient(135deg,#22d3ee,#8b5cf6);color:#06091c}#vdn .vdn-xem[disabled]{opacity:.4;cursor:default}
+#vdn .vdn-dong{background:rgba(148,163,184,.14);color:#e2e8f0}
+@keyframes vdnNhay{50%{opacity:.25}}
+@keyframes vdnVao{from{opacity:0;transform:translateY(6px)}}
+@keyframes vdnQuay{to{transform:rotate(360deg)}}
+@keyframes vdnQuayNguoc{to{transform:rotate(-360deg)}}
+@keyframes vdnTho{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:1;transform:scale(1.07)}}
+@keyframes vdnSong{from{r:70;opacity:.7}to{r:158;opacity:0}}
+#vdnSvg .quay{transform-box:fill-box;transform-origin:center;animation:vdnQuay 26s linear infinite}
+#vdnSvg .quay2{transform-box:fill-box;transform-origin:center;animation:vdnQuayNguoc 16s linear infinite}
+#vdnSvg .tho{transform-box:fill-box;transform-origin:center;animation:vdnTho 2.4s ease-in-out infinite}
+#vdnSvg .song{animation:vdnSong 2.6s ease-out infinite}
+#vdnSvg.nghi .song,#vdnSvg.nghi .tho{animation:none}
+#vdnSvg text{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#vdnSvg .mu .khung{fill:rgba(15,23,42,.82);stroke:#334155;stroke-width:1.5;transition:stroke .4s,fill .4s}
+#vdnSvg .mu .o{opacity:.45;transition:opacity .4s}
+#vdnSvg .mu .ten{fill:#94a3b8;font-size:14.5px;font-weight:700;transition:fill .4s}
+#vdnSvg .mu .phu{fill:#64748b;font-size:12px;font-weight:500}
+#vdnSvg .mu .thanh{fill:#22d3ee;transition:width .5s}
+#vdnSvg .mu .nen{fill:rgba(148,163,184,.16)}
+#vdnSvg .mu.dang .khung{stroke:#fbbf24;fill:rgba(40,30,8,.9);filter:url(#vdnSang)}#vdnSvg .mu.dang .o{opacity:1}#vdnSvg .mu.dang .ten{fill:#fff}#vdnSvg .mu.dang .phu{fill:#fde68a;font-weight:700}
+#vdnSvg .mu.xong .khung{stroke:#22d3ee;fill:rgba(14,30,60,.92);filter:url(#vdnSang)}#vdnSvg .mu.xong .o{opacity:1}#vdnSvg .mu.xong .ten{fill:#fff}#vdnSvg .mu.xong .phu{fill:#67e8f9;font-weight:700}
+#vdnSvg .mu.trong .khung{stroke:#475569;stroke-dasharray:5 6}#vdnSvg .mu.trong .ten{fill:#cbd5e1}#vdnSvg .mu.trong .o{opacity:.75}
+#vdnSvg .mu.loi .khung{stroke:#f87171;fill:rgba(60,12,12,.9)}#vdnSvg .mu.loi .ten{fill:#fff}#vdnSvg .mu.loi .phu{fill:#fecaca}#vdnSvg .mu.loi .o{opacity:1}
+#vdnSvg .kq .khung{fill:rgba(15,23,42,.88);stroke:#334155;stroke-width:2;transition:stroke .4s,fill .4s}
+#vdnSvg .kq .ten{fill:#e2e8f0;font-size:17px;font-weight:800}
+#vdnSvg .kq .tt{fill:#94a3b8;font-size:12.5px;font-weight:600}
+#vdnSvg .kq .vai{font-size:10.5px;font-weight:800;letter-spacing:.8px;fill:#64748b}
+#vdnSvg .kq .vong{fill:none;stroke:var(--m);stroke-width:3;stroke-linecap:round;stroke-dasharray:26 120;opacity:0;transform-box:fill-box;transform-origin:center}
+#vdnSvg .kq.chay .khung{stroke:var(--m);fill:rgba(30,20,70,.95);filter:url(#vdnSang)}#vdnSvg .kq.chay .tt{fill:#f5d0fe}#vdnSvg .kq.chay .vai{fill:var(--m)}
+#vdnSvg .kq.chay .vong{opacity:1;animation:vdnQuay 1s linear infinite}
+#vdnSvg .kq.xong .khung{stroke:#34d399;fill:rgba(6,50,40,.95);filter:url(#vdnSang)}#vdnSvg .kq.xong .tt{fill:#a7f3d0}#vdnSvg .kq.xong .vai{fill:#34d399}
+#vdnSvg .day{fill:none;stroke:#334155;stroke-width:1.5;opacity:.55;transition:stroke .4s,opacity .4s}
+#vdnSvg .day.sang{stroke:url(#vdnDay);stroke-width:2.2;opacity:1}
+#vdnSvg .day.vang{stroke:#fbbf24;stroke-width:2.4;opacity:1}
+#vdnSvg .day.xanh{stroke:#34d399;stroke-width:2.4;opacity:1}
+@media(max-width:900px){#vdn.mo{grid-template-columns:1fr;grid-template-rows:minmax(0,54%) minmax(0,46%)}#vdn .vdn-phai{border-left:0;border-top:1px solid rgba(148,163,184,.18)}#vdn .vdn-dau{padding:10px 14px 0}#vdn .vdn-dau h3{font-size:16px}#vdn .vdn-so span{font-size:11.5px;padding:4px 9px}}
+@media(prefers-reduced-motion:reduce){#vdnSvg .quay,#vdnSvg .quay2,#vdnSvg .tho,#vdnSvg .song,#vdn .vdn-phai h4 i,#vdn .nd{animation:none}}
 </style>
 </head>
 <body>
@@ -463,7 +522,8 @@ main{padding-top:26px}
     <div class="the">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
         <h2 style="margin:0">Văn bản đi của tôi</h2><span class="mo" id="vdSo"></span>
-        <button class="btn chinh" id="vdNut" onclick="layVanBanDi()" style="margin-left:auto">⬇ Lấy dữ liệu từ dhtn</button>
+        <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="vdXemMP" onclick="vdnMo(true)" title="Mở màn hình mô phỏng lượt lấy dữ liệu đang chạy hoặc gần nhất">🛰 Xem mô phỏng</button>
+          <button class="btn chinh" id="vdNut" onclick="layVanBanDi()">⬇ Lấy dữ liệu từ dhtn</button></span>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:10px">
         <div><label>Tháng</label><select id="vdThang" onchange="$('#vdTu').value=$('#vdDen').value='';taiVanBanDi()"><option value="">Tất cả</option></select></div>
@@ -836,10 +896,22 @@ main{padding-top:26px}
   </div>
  </div>
 </div>
+<div id="vdn" role="dialog" aria-label="Mô phỏng robot lấy văn bản đi">
+  <div class="vdn-ve">
+    <div class="vdn-dau"><h3>ROBOT DHTN · LẤY VĂN BẢN ĐI</h3>
+      <div class="vdn-so"><span>Mục <b id="vsMuc">0/5</b></span><span>Văn bản đã đọc <b id="vsVb">0</b></span><span>Thêm mới <b id="vsMoi">–</b></span><span>KPI ghi <b id="vsKpi">–</b></span><span><b id="vsGiay">00:00</b></span></div></div>
+    <svg id="vdnSvg" viewBox="0 0 1000 780" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+  </div>
+  <div class="vdn-phai" id="vdnPhai">
+    <h4><i></i>Diễn biến chi tiết</h4>
+    <div id="vdnDong"></div>
+    <div class="vdn-cuoi"><button class="vdn-xem" id="vdnXem" onclick="vdnDong()" disabled>Robot đang đọc dhtn…</button><button class="vdn-dong" onclick="vdnDong()">Đóng (robot vẫn chạy tiếp)</button></div>
+  </div>
+</div>
 <div class="thong-bao" id="tb"></div>
 
 <script src="assets/web-khung.js?v=e71d8c6433"></script>
-<script src="assets/web-chi-xem.js?v=3ad3b35da4"></script>
+<script src="assets/web-chi-xem.js?v=c1ea7f028a"></script>
 <script>
 let NHAN = {}, TAB = "dashboard", HIEN_TAI = null, TAB_TRUOC = "dashboard";
 const $ = s => document.querySelector(s);
@@ -1211,7 +1283,111 @@ async function taiVanBanDi(){
     : '<p class="mo">Chưa có văn bản đi nào trong khoảng đã chọn. Bấm «Lấy dữ liệu từ dhtn».</p>';
   if(d.dang_chay){ clearTimeout(taiVanBanDi._t); taiVanBanDi._t = setTimeout(() => TAB === "vanbandi" && taiVanBanDi(), 3000); }
 }
-async function layVanBanDi(){ const r = await post("/api/van-ban-di/lay"); thongBao(r.tb || r.loi); taiVanBanDi(); }
+async function layVanBanDi(){
+  const nut = $("#vdNut"); nut.disabled = true; nut.textContent = "⏳ Đang gọi robot…";
+  let r; try{ r = await post("/api/van-ban-di/lay"); }catch(e){ r = {loi: "Không gọi được robot: " + e.message}; }
+  if(r.loi){ thongBao(r.loi); taiVanBanDi(); return; }
+  vdnMo(false); taiVanBanDi();
+}
+// ================= MÀN HÌNH MÔ PHỎNG «ROBOT LẤY VĂN BẢN ĐI» =================
+// Giữa là kho «VĂN BẢN ĐI» của Sếp; vòng trên là 5 mục robot lần lượt mở trên dhtn (kèm số văn bản, số trang đang đọc);
+// hàng dưới là 3 việc làm sau khi đọc: lưu vào máy → đối chiếu KPIPHONG → ghi KPI. Bên phải là diễn biến từng bước. Máy và web dùng chung.
+const VDN = {iv: null, daVe: 0, moLuc: 0, xem: false, hat: {}};
+const VDN_MUC = [{x: 120, y: 150, bt: "⏳"}, {x: 310, y: 62, bt: "↩"}, {x: 500, y: 32, bt: "📝"}, {x: 690, y: 62, bt: "✍"}, {x: 880, y: 150, bt: "📤"}];
+const VDN_KQ = [{k: "luu", x: 190, ten: "Lưu vào máy", bt: "💾", m: "#22d3ee", vai: "BƯỚC 1"}, {k: "doi", x: 500, ten: "Đối chiếu KPIPHONG", bt: "🔎", m: "#c084fc", vai: "BƯỚC 2"}, {k: "kpi", x: 810, ten: "Ghi KPI từ 01/12", bt: "📊", m: "#f472b6", vai: "BƯỚC 3"}];
+const VDN_TAM = {x: 500, y: 372};
+function vdnDung(){
+  const c = VDN_TAM, W = 176, H = 82;
+  const dayMuc = (m, i) => `<path id="vdD${i}" class="day" d="M${m.x},${m.y + H} Q${(m.x + c.x) / 2},${(m.y + H + c.y) / 2 - 40} ${c.x},${c.y}"/>`;
+  const dayKq = (k, i) => `<path id="vdK${i}" class="day" d="M${c.x},${c.y} Q${(k.x + c.x) / 2},${c.y + 150} ${k.x},620"/>`;
+  $("#vdnSvg").innerHTML = `<defs>
+      <filter id="vdnSang" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <linearGradient id="vdnDay" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+      <radialGradient id="vdnLoi"><stop offset="0" stop-color="#a78bfa"/><stop offset=".55" stop-color="#4f46e5"/><stop offset="1" stop-color="#1e1b4b"/></radialGradient>
+    </defs>
+    ${VDN_MUC.map(dayMuc).join("")}${VDN_KQ.map(dayKq).join("")}
+    <g id="vdHat"></g>
+    <circle class="song" cx="${c.x}" cy="${c.y}" r="70" fill="none" stroke="#818cf8" stroke-width="2"/>
+    <circle class="song" cx="${c.x}" cy="${c.y}" r="70" fill="none" stroke="#22d3ee" stroke-width="1.5" style="animation-delay:1.3s"/>
+    <g class="quay"><circle cx="${c.x}" cy="${c.y}" r="112" fill="none" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="4 14" opacity=".8"/></g>
+    <g class="quay2"><circle cx="${c.x}" cy="${c.y}" r="94" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="60 30 10 30" opacity=".75"/></g>
+    <g class="tho"><circle cx="${c.x}" cy="${c.y}" r="76" fill="url(#vdnLoi)" filter="url(#vdnSang)"/></g>
+    <text x="${c.x}" y="${c.y - 14}" text-anchor="middle" style="font-size:34px">📤</text>
+    <text x="${c.x}" y="${c.y + 16}" text-anchor="middle" fill="#fff" style="font-size:15px;font-weight:800;letter-spacing:.5px">VĂN BẢN ĐI</text>
+    <text id="vdTamSo" x="${c.x}" y="${c.y + 36}" text-anchor="middle" fill="#c7d2fe" style="font-size:12.5px;font-weight:700">0 văn bản</text>
+    <text id="vdTamTt" x="${c.x}" y="${c.y + 140}" text-anchor="middle" fill="#94a3b8" style="font-size:13px;font-weight:600">Robot chỉ đọc dhtn, không sửa gì trên đó</text>
+    ${VDN_MUC.map((m, i) => `<g class="mu" id="vdM${i}"><rect class="khung" x="${m.x - W / 2}" y="${m.y}" width="${W}" height="${H}" rx="16"/>
+      <text class="o" x="${m.x - W / 2 + 16}" y="${m.y + 34}" style="font-size:22px">${m.bt}</text>
+      <text class="ten" id="vdMT${i}" x="${m.x - W / 2 + 48}" y="${m.y + 30}"></text>
+      <text class="phu" id="vdMP${i}" x="${m.x - W / 2 + 48}" y="${m.y + 50}">chờ đến lượt</text>
+      <rect class="nen" x="${m.x - W / 2 + 14}" y="${m.y + 62}" width="${W - 28}" height="6" rx="3"/><rect class="thanh" id="vdMB${i}" x="${m.x - W / 2 + 14}" y="${m.y + 62}" width="0" height="6" rx="3"/></g>`).join("")}
+    ${VDN_KQ.map((k, i) => `<g class="kq" id="vdQ${i}" style="--m:${k.m}"><rect class="khung" x="${k.x - 130}" y="620" width="260" height="104" rx="20"/>
+      <circle class="vong" cx="${k.x - 92}" cy="672" r="25"/><text x="${k.x - 92}" y="681" text-anchor="middle" style="font-size:26px">${k.bt}</text>
+      <text class="vai" x="${k.x - 56}" y="648">${k.vai}</text><text class="ten" x="${k.x - 56}" y="672">${k.ten}</text><text class="tt" id="vdQT${i}" x="${k.x - 56}" y="696">chờ đọc xong</text></g>`).join("")}`;
+}
+function vdnMo(xemLai){
+  vdnDung(); VDN.daVe = 0; VDN.moLuc = Date.now(); VDN.xem = !!xemLai; VDN.hat = {};
+  $("#vdnDong").innerHTML = ""; $("#vdn").classList.add("mo"); $("#vdnPhai").classList.remove("xong");
+  const x = $("#vdnXem"); x.disabled = true; x.textContent = "Robot đang đọc dhtn…";
+  clearInterval(VDN.iv); VDN.iv = setInterval(vdnNhip, 1000); vdnNhip();
+}
+function vdnDong(){ clearInterval(VDN.iv); VDN.iv = null; $("#vdn").classList.remove("mo"); taiVanBanDi(); }
+function vdnHat(id, bat, mau){   // hạt sáng chạy dọc một đường nối khi đường đó đang «có dữ liệu chảy»
+  if(!!VDN.hat[id] === !!bat) return;
+  VDN.hat[id] = bat;
+  const cu = document.getElementById("vdH" + id); if(cu) cu.remove();
+  if(!bat) return;
+  const g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.id = "vdH" + id;
+  g.innerHTML = [0, .5, 1].map(t => `<circle r="4.5" fill="${mau}" filter="url(#vdnSang)"><animateMotion dur="1.5s" begin="${t}s" repeatCount="indefinite"><mpath href="#${id}"/></animateMotion></circle>`).join("");
+  $("#vdHat").appendChild(g);
+}
+async function vdnNhip(){
+  let t; try{ t = await api("/api/van-ban-di?tt=1"); }catch(e){ return; }
+  if(!$("#vdn").classList.contains("mo")) return;
+  // vừa bấm xong mà máy chưa kịp bắt đầu: tình trạng còn là của lượt trước → chờ lượt mới
+  const moi = t.dang_chay || VDN.xem || (t.bat_dau || 0) * 1000 > VDN.moLuc - 8000;
+  if(!moi){ $("#vdTamTt").textContent = "Đang gọi robot trên máy…"; return; }
+  const muc = t.muc || [], kq = t.kq || {}, gd = t.giai_doan || "";
+  let doc = 0, xong = 0;
+  VDN_MUC.forEach((_, i) => {
+    const m = muc[i], g = $("#vdM" + i); if(!m){ g.style.display = "none"; $("#vdD" + i).style.display = "none"; return; }
+    g.style.display = ""; $("#vdD" + i).style.display = "";
+    g.setAttribute("class", "mu " + (m.tt === "cho" ? "" : m.tt));
+    $("#vdMT" + i).textContent = m.ten.length > 17 ? m.ten.slice(0, 16) + "…" : m.ten;
+    $("#vdMP" + i).textContent = m.tt === "cho" ? "chờ đến lượt" : m.tt === "dang" ? (m.so ? `trang ${m.trang} · ${m.so}${m.tong ? "/" + m.tong : ""} văn bản` : "đang mở…") : m.tt === "trong" ? "không có văn bản" : m.tt === "loi" ? (m.so ? `${m.so} văn bản · chưa đủ` : "không đọc được") : `${m.so} văn bản`;
+    $("#vdMB" + i).setAttribute("width", Math.round(148 * (m.tt === "xong" || m.tt === "trong" ? 1 : m.tong ? Math.min(1, m.so / m.tong) : m.tt === "dang" ? .08 : 0)));
+    $("#vdD" + i).setAttribute("class", "day" + (m.tt === "dang" ? " vang" : m.tt === "xong" ? " sang" : ""));
+    vdnHat("vdD" + i, m.tt === "dang", "#fbbf24");
+    doc += m.so || 0; if(m.tt !== "cho" && m.tt !== "dang") xong++;
+  });
+  const buocKq = {luu: ["luu"], doi: ["kpi"], kpi: ["kpi"]}, daQua = g => ({luu: ["kpi", "xong"], doi: ["xong"], kpi: ["xong"]}[g].includes(gd));
+  VDN_KQ.forEach((k, i) => {
+    const chay = buocKq[k.k].includes(gd), qua = daQua(k.k);
+    $("#vdQ" + i).setAttribute("class", "kq" + (chay ? " chay" : qua ? " xong" : ""));
+    $("#vdK" + i).setAttribute("class", "day" + (chay ? " sang" : qua ? " xanh" : ""));
+    vdnHat("vdK" + i, chay, k.m);
+    $("#vdQT" + i).textContent = k.k === "luu" ? (kq.moi == null ? (chay ? "đang lưu…" : "chờ đọc xong") : `thêm mới ${kq.moi} · vừa ban hành ${kq.ban_hanh_moi}`)
+      : k.k === "doi" ? (kq.da_co == null ? (chay ? "đang đối chiếu…" : "chờ lưu xong") : `đã có ${kq.da_co} · chưa có ${kq.chua_co}`)
+      : (kq.kpi_ghi == null ? (chay ? "đang ghi…" : "chờ đối chiếu") : kq.kpi_ghi ? `ghi mới ${kq.kpi_ghi} dòng` : "không có dòng mới");
+  });
+  $("#vdTamSo").textContent = (kq.tong != null ? kq.tong : doc) + " văn bản";
+  $("#vdTamTt").textContent = {dang_nhap: "Robot đang đăng nhập dhtn…", doc: "Robot đang lần lượt mở từng mục trên dhtn", luu: "Đang lưu vào máy", kpi: "Đang đối chiếu và ghi KPI", xong: "Hoàn tất", loi: "Có lỗi – xem diễn biến bên phải"}[gd] || "Robot chỉ đọc dhtn, không sửa gì trên đó";
+  $("#vsMuc").textContent = `${xong}/${muc.length || 5}`; $("#vsVb").textContent = doc; $("#vsMoi").textContent = kq.moi == null ? "–" : kq.moi; $("#vsKpi").textContent = kq.kpi_ghi == null ? "–" : kq.kpi_ghi;
+  const giay = t.dang_chay ? Math.max(0, Math.round(Date.now() / 1000 - (t.bat_dau || 0))) : Math.round(((t.buoc || []).slice(-1)[0] || {}).t || 0);
+  $("#vsGiay").textContent = String(Math.floor(giay / 60)).padStart(2, "0") + ":" + String(giay % 60).padStart(2, "0");
+  const bc = t.buoc || [], hop = $("#vdnDong");
+  if(bc.length < VDN.daVe){ hop.innerHTML = ""; VDN.daVe = 0; }
+  bc.slice(VDN.daVe).forEach(b => { const d = document.createElement("div"); d.className = "nd " + (b.loai === "tin" ? "" : b.loai);
+    d.innerHTML = `<time>${String(Math.floor(b.t / 60)).padStart(2, "0")}:${String(Math.floor(b.t % 60)).padStart(2, "0")}</time>${esc(b.chu)}`; hop.appendChild(d); });
+  if(bc.length > VDN.daVe) hop.scrollTop = hop.scrollHeight;
+  VDN.daVe = bc.length;
+  $("#vdnSvg").classList.toggle("nghi", !t.dang_chay);
+  if(!t.dang_chay && (gd === "xong" || gd === "loi")){
+    clearInterval(VDN.iv); VDN.iv = null; $("#vdnPhai").classList.add("xong");
+    Object.keys(VDN.hat).forEach(id => vdnHat(id, false));
+    const x = $("#vdnXem"); x.disabled = false; x.textContent = gd === "xong" ? `✓ Xong · xem ${kq.tong != null ? kq.tong : doc} văn bản đi` : "Đóng và xem lỗi";
+  }
+}
 function nutHoanThanh(v, that){
   const tt = v.hoan_thanh_tt || "";
   if(tt === "da_hoan_thanh") return `<span class="tt tt-da_duyet" style="font-weight:700" title="Đã hoàn thành trên dhtn${v.hoan_thanh_luc ? " lúc " + esc(v.hoan_thanh_luc) : ""}">✓ ĐÃ HOÀN THÀNH${v.hoan_thanh_luc ? " " + esc(v.hoan_thanh_luc.slice(8,10)) + "/" + esc(v.hoan_thanh_luc.slice(5,7)) : ""}</span><div class="mo" style="font-weight:400">${htAnh(v).slice(3)}</div>`;
