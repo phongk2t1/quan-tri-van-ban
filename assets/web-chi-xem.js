@@ -18,7 +18,8 @@
   };
   const diaChi = () => kho.doc("qt_url") || URL_MAC_DINH;
   const goi = async g => (await mangGoc(diaChi(), {method: "POST", body: JSON.stringify(g), redirect: "follow"})).json();
-  const bao = t => { if (typeof window.thongBao === "function") window.thongBao(t); };
+  // trang chính báo bằng thongBao(), trang KPI một chạm báo bằng bao()
+  const bao = t => { const f = typeof window.thongBao === "function" ? window.thongBao : (typeof window.bao === "function" ? window.bao : null); if (f) f(t); };
   let DL = {}, LUC = {}, moCua, sanSang = new Promise(r => { moCua = r; });
 
   async function khoaMatKhau(ten, mk) {
@@ -34,15 +35,18 @@
     const o = document.createElement("div");
     o.id = "webDN";
     o.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(135deg,#1d4ed8,#4f46e5 55%,#7c3aed)";
-    o.innerHTML = `<form class="the" id="webForm" style="width:100%;max-width:400px;margin:0;box-shadow:0 30px 80px rgba(2,6,23,.45)">
-      <h2 style="margin:0 0 4px">Trợ lý văn bản AI</h2>
-      <div class="mo" style="margin-bottom:14px">Bản xem trên web · Ban Thường trực Ủy ban MTTQ Việt Nam tỉnh Quảng Trị</div>
-      <label>Tên đăng nhập</label><input id="webTen" autocomplete="username" style="width:100%" autofocus>
-      <label>Mật khẩu</label><input id="webMk" type="password" autocomplete="current-password" style="width:100%">
-      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:400"><input type="checkbox" id="webNho" checked style="width:auto"> Ghi nhớ đăng nhập trên máy này</label>
-      <div id="webLoi" style="color:var(--do);min-height:20px;margin:8px 0;font-size:13px"></div>
-      <button class="btn chinh" id="webNut" style="width:100%;justify-content:center">Đăng nhập</button>
-      <p class="mo" style="margin:12px 0 0;font-size:12px">Tài khoản do quản trị cấp. Mật khẩu được mã hoá ngay trong trình duyệt, không gửi đi dạng chữ.</p></form>`;
+    // kiểu chữ viết thẳng vào từng phần tử: màn hình này dùng chung cho trang chính và trang KPI một chạm (hai bảng kiểu khác nhau)
+    const O = "width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:15px;background:#f8fafc;color:#0f172a;margin:4px 0 12px";
+    const N = "display:block;font-weight:600;font-size:13px;color:#334155";
+    o.innerHTML = `<form id="webForm" style="width:100%;max-width:400px;margin:0;background:#fff;color:#0f172a;border-radius:18px;padding:24px;box-shadow:0 30px 80px rgba(2,6,23,.45);font-family:inherit">
+      <h2 style="margin:0 0 4px;font-size:20px">Trợ lý văn bản AI</h2>
+      <div style="margin-bottom:16px;font-size:13px;color:#64748b">Bản xem trên web · Ban Thường trực Ủy ban MTTQ Việt Nam tỉnh Quảng Trị</div>
+      <label style="${N}">Tên đăng nhập</label><input id="webTen" autocomplete="username" style="${O}" autofocus>
+      <label style="${N}">Mật khẩu</label><input id="webMk" type="password" autocomplete="current-password" style="${O}">
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:#334155"><input type="checkbox" id="webNho" checked style="width:auto;margin:0"> Ghi nhớ đăng nhập trên máy này</label>
+      <div id="webLoi" style="color:#b42318;min-height:20px;margin:8px 0;font-size:13px"></div>
+      <button id="webNut" style="width:100%;padding:13px;border:0;border-radius:12px;font:inherit;font-size:15px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(135deg,#2563eb,#6d28d9)">Đăng nhập</button>
+      <p style="margin:12px 0 0;font-size:12px;color:#64748b">Tài khoản do quản trị cấp. Mật khẩu được mã hoá ngay trong trình duyệt, không gửi đi dạng chữ.</p></form>`;
     document.body.appendChild(o);
     document.getElementById("webLoi").textContent = loi || "";
     document.getElementById("webForm").addEventListener("submit", async e => {
@@ -80,7 +84,7 @@
 
   // nhãn nhỏ trên đầu trang: đây là bản web, dữ liệu của lúc nào
   function nhan() {
-    const dau = document.querySelector("header");
+    const dt = document.querySelector(".dau-tren"), dau = document.querySelector("header") || (dt && dt.parentElement);
     if (!dau) return;
     let n = document.getElementById("webNhan");
     if (!n) { n = document.createElement("div"); n.id = "webNhan"; n.style.cssText = "margin-top:8px;font-size:12.5px;opacity:.92;color:#fff"; dau.appendChild(n); }
@@ -120,6 +124,11 @@
       const d = lay("da-kenh") || {}, loc = g("loc"), kenh = g("kenh");
       return {...d, tin: (d.tin || []).filter(t => (loc === "cho" ? ["cho_duyet", "dien_tap", "moi", "chan"].includes(t.trang_thai) : !loc || t.trang_thai === loc)
         && (!kenh || t.kenh === kenh) && co([t.noi_dung, t.tieu_de, t.ten_lh].join(" "), tim))};
+    }
+    if (duong === "kpi-ngay/tim") return [];   // gõ tìm việc để thêm: chỉ làm trên máy
+    if (duong === "kpi-ngay") {                // ảnh chụp chỉ có ngày hôm nay của máy; ngày khác thì để trống thay vì hiện nhầm việc của hôm nay
+      const d = lay("kpi-ngay") || {}, ng = g("ngay");
+      return !ng || ng === d.ngay ? d : {...d, ngay: ng, goi_y: [], nhat_ky: [], nut_nhanh: (d.nut_nhanh || []).map(x => ({...x, luot: 0})), tong: {...(d.tong || {}), ngay: ((d.tong || {}).theo_ngay || {})[ng.split("-").reverse().join("/")] || {viec: 0, chuan: 0, dat: 0}}};
     }
     if (duong === "pp/van-ban") { const nhom = NHOM_PP[g("loc")]; return (lay("pp/van-ban") || []).filter(v => !nhom || nhom.includes(v.trang_thai)); }
     if (/(^|\/)nhat-ky$/.test(duong)) return [];   // nhật ký chi tiết chỉ lưu trên máy
