@@ -3,7 +3,11 @@
  * Tệp này đứng trước mã giao diện và làm 3 việc:
  *   1. Đăng nhập trang quản trị (tài khoản ở trang QUAN_TRI của Google Sheet; mật khẩu được biến thành khoá PBKDF2 ngay trong trình duyệt).
  *   2. Đọc «ảnh chụp» dữ liệu do máy cài phần mềm gửi lên (lệnh web_xem - văn bản mật đã được che từ trên máy).
- *   3. Thay mọi lời gọi /api/... của giao diện: lệnh ĐỌC trả dữ liệu từ ảnh chụp; lệnh THAO TÁC (quét văn bản, dự thảo, hoàn thành, cài đặt…) bị từ chối.
+ *   3. Thay mọi lời gọi /api/... của giao diện:
+ *        - lệnh ĐỌC: trả dữ liệu từ ảnh chụp (một số diễn biến đang chạy thì hỏi thẳng máy);
+ *        - lệnh THAO TÁC NGHIỆP VỤ (quét, dự thảo, duyệt, hoàn thành, lấy văn bản đi, hộp thư, phân phối…): ĐIỀU KHIỂN TỪ XA -
+ *          web xếp lệnh (web_lenh), máy đã cài phần mềm thực hiện bằng chính mã của máy rồi trả kết quả. Cần một máy đang bật;
+ *        - TÀI KHOẢN, MẬT KHẨU, CÀI ĐẶT (kể cả bật «làm thật»), kho tệp, đóng phần mềm: chỉ làm trên máy - web từ chối ngay và máy cũng từ chối.
  *   4. RIÊNG phần tự nhập «KPI hôm nay» thì dùng được thật như trên máy và KHÔNG CẦN MÁY NÀO BẬT:
  *      gõ là gợi ý ngay trong trình duyệt; thêm / sửa / bấm ô / nạp / gỡ / đặt mục tiêu được web GHI THẲNG lên trang KPI_VIEC và KPIPHONG
  *      của bảng tính cá nhân (lệnh kpi_viec_*, cần tài khoản quản trị). Máy cài phần mềm đồng bộ hai chiều với cùng trang KPI_VIEC,
@@ -13,7 +17,9 @@
 (function () {
   "use strict";
   const URL_MAC_DINH = "https://script.google.com/macros/s/AKfycbyLNIpyMUpTcGeQdkrIdJtdESsVf9RbZATXyAX9WY507s-yg07VUJ2HFjRQUsoDPc5wZQ/exec";
-  const CHI_XEM = "Trang web chỉ để xem. Thao tác này thực hiện trên máy đã cài phần mềm.";
+  const CHI_XEM = "Tài khoản, mật khẩu và cài đặt chỉ đặt được trên máy đã cài phần mềm.";
+  // nhóm chỉ làm trên máy (máy cũng tự từ chối nhóm này - xem app/lenh_web.py)
+  const CHI_MAY = /^(tai-khoan|pp\/tai-khoan|pp\/cau-hinh|pp\/quy-tac|tk-quan-tri|ai(\/|$)|dang-nhap|dong-bo-google|kpi\/google|kpi\/nhap-nguon|kho(\/|$)|khoi-dong-lai|dong-phan-mem|hoan-thanh\/cau-hinh|da-kenh\/(cau-hinh|zalo|thu|excel))/;
   const KHUNG = window.WEB_KHUNG || {};   // khung rỗng của từng API (tệp web-khung.js tự sinh) - dùng khi ảnh chụp chưa có phần đó
   const mangGoc = window.fetch.bind(window);
   const kho = {
@@ -84,7 +90,7 @@
     DL = moi; LUC = d.luc || {};
     moCua();
     nhan();
-    if (/kpi\.html$/.test(location.pathname) && !document.hidden) goMay();
+    if (!document.hidden) goMay();   // báo máy «trang web đang mở» → máy hỏi hàng chờ dày hơn, bấm nút không phải đợi lâu
     return true;
   }
 
@@ -95,7 +101,7 @@
     let n = document.getElementById("webNhan");
     if (!n) { n = document.createElement("div"); n.id = "webNhan"; n.style.cssText = "margin-top:8px;font-size:12.5px;opacity:.92;color:#fff"; dau.appendChild(n); }
     const ls = Object.values(LUC).sort(), l = ls[ls.length - 1] || "";
-    n.textContent = "🌐 Bản xem trên web · " + (kho.doc("qt_ten") ? kho.doc("qt_ten") + " · " : "") + (l ? "dữ liệu máy gửi lúc " + l.slice(11, 16) + " ngày " + l.slice(8, 10) + "/" + l.slice(5, 7) : "máy chưa gửi dữ liệu lần nào") + (/kpi\.html$/.test(location.pathname) ? " · tự nhập KPI dùng như trên máy, ghi thẳng vào bảng tính" : " · chỉ xem (riêng phần tự nhập KPI dùng được)");
+    n.textContent = "🌐 Bản xem trên web · " + (kho.doc("qt_ten") ? kho.doc("qt_ten") + " · " : "") + (l ? "dữ liệu máy gửi lúc " + l.slice(11, 16) + " ngày " + l.slice(8, 10) + "/" + l.slice(5, 7) : "máy chưa gửi dữ liệu lần nào") + (/kpi\.html$/.test(location.pathname) ? " · tự nhập KPI dùng như trên máy, ghi thẳng vào bảng tính" : " · bấm ở đây thì máy đã cài phần mềm thực hiện");
   }
 
   // ---------- gợi ý việc khi gõ: bản JavaScript của hàm kpi_ngay.tim trên máy (tests/test_web_tim.py so từng kết quả với bản Python) ----------
@@ -147,7 +153,18 @@
   const QUA_MAY = /^kpi-ngay\/(nhat_ky|goi_y|them|sua|ghi|nhanh|nap|go|muc_tieu|viec_mau)$/;
   const KPI_MOI = {};   // ngày → {d: tình hình KPI máy vừa trả, t: lúc nhận} - mới hơn ảnh chụp 5 phút/lần
   const ngu = ms => new Promise(r => setTimeout(r, ms));
-  const thamSo = q => [q.get("ngay") && /^\d{4}-\d{2}-\d{2}$/.test(q.get("ngay")) ? "ngay=" + q.get("ngay") : "", q.get("ai") === "1" ? "ai=1" : ""].filter(Boolean).join("&");
+  const thamSo = q => { const c = q.toString(); return /^[A-Za-z0-9_=&,.%-]{0,200}$/.test(c) ? c : ""; };
+  // hỏi máy một lệnh ĐỌC, không quá `nghi` mili giây một lần cho mỗi khoá và không hỏi chồng nhau; trong lúc chờ dùng lại câu trả lời trước
+  const DOC_MAY = {};
+  async function docMay(khoa, duong, ts, nghi, choLanDau, choGiay) {
+    const o = DOC_MAY[khoa] || (DOC_MAY[khoa] = {d: null, t: 0, dang: null});
+    if (!o.dang && Date.now() - o.t > nghi) {
+      o.t = Date.now();
+      o.dang = quaMay(duong, ts, null, choGiay || 30).then(kq => { if (kq && !kq.loi) o.d = kq; return kq; }).finally(() => { o.dang = null; });
+    }
+    if (o.d === null && o.dang && choLanDau) await o.dang;
+    return o.d;
+  }
   async function quaMay(duong, ts, than, choGiay) {
     let r;
     try { r = await goi({hanh_dong: "web_lenh", phien: kho.doc("qt_phien"), duong, ts, than}); }
@@ -329,7 +346,7 @@
       if (m[2]) return {loi: CHI_XEM};
       const v = [].concat(lay("van-ban") || [], lay("da-doc") || []).find(x => String(x.id) === m[1]) || {id: +m[1], trich_yeu: "(không có trong dữ liệu trên web)"};
       return {...v, tep_goc: "", noi_dung_text: "", phan_tich: null, du_thao: null, prompt_tham_muu: null, nguon_da_dung: null,
-              loi: "Trên web chỉ có thông tin quản lý của văn bản. Toàn văn, phần phân tích và dự thảo tham mưu xem trên máy đã cài phần mềm."};
+              loi: "Máy đã cài phần mềm chưa phản hồi nên mới có thông tin quản lý của văn bản. Khi máy bật, mở lại sẽ có phần phân tích và dự thảo."};
     }
     if (duong === "van-ban-di") {
       const d = lay("van-ban-di") || {ds: [], thang: []}, th = g("thang"), tu = g("tu"), den = g("den");
@@ -361,19 +378,27 @@
         bao("Việc này cần máy đã cài phần mềm làm (AI đọc tin trên máy) – đang gửi về máy…");
         return tra(await quaMay(duong, thamSo(q), than));
       }
-      bao(CHI_XEM);
-      return tra({loi: CHI_XEM, tb: CHI_XEM});
+      if (CHI_MAY.test(duong)) { bao(CHI_XEM); return tra({loi: CHI_XEM, tb: CHI_XEM}); }
+      // mọi thao tác nghiệp vụ khác: ĐIỀU KHIỂN TỪ XA - máy đã cài phần mềm làm, web chờ kết quả
+      let than = {}; try { than = JSON.parse((o && o.body) || "{}"); } catch (e) { than = {}; }
+      if (than === null || typeof than !== "object" || Array.isArray(than)) than = {};
+      bao("Đang gửi lệnh về máy đã cài phần mềm…");
+      const kq = await quaMay(duong, thamSo(q), than);
+      if (kq && !kq.loi) { setTimeout(nap, 9000); setTimeout(nap, 30000); setTimeout(nap, 90000); }   // máy làm xong sẽ gửi ảnh chụp mới → đọc lại
+      return tra(kq);
     }
     if (duong === "kpi-ngay") return tra(await kpiNgay(q));
+    // diễn biến đang chạy và chi tiết: hỏi thẳng máy (qua hàng chờ), máy tắt thì dùng ảnh chụp
+    if (duong === "tien-trinh") { const d = await docMay("tien-trinh?" + thamSo(q), duong, thamSo(q), 3500, true); if (d) return tra(d); }
+    if (duong === "van-ban-di" && q.get("tt") === "1") { const d = await docMay("van-ban-di", duong, "tt=1", 3500, true); return tra(d || {dang_chay: false, giai_doan: "", muc: [], buoc: [], kq: {}, bat_dau: 0, tb: ""}); }
+    if (/^van-ban\/\d+$/.test(duong)) { const d = await docMay(duong, duong, "xem=0", 20000, true, 14); if (d && d.id) return tra(d); }
+    if (/^van-ban\/\d+\/(chuan-bi|kpi-goi-y)$/.test(duong)) return tra((await docMay(duong, duong, "", 5000, true)) || {loi: "Máy đã cài phần mềm chưa phản hồi"});
+    if (/(^|\/)nhat-ky$/.test(duong)) return tra((await docMay(duong + "?" + thamSo(q), duong, thamSo(q), 30000, true)) || []);
     const d = duongDayDu.startsWith("/api/") ? doc(duong, q) : null;
     if (d === null || d === undefined) throw new Error("Phần này chỉ có trên máy đã cài phần mềm");   // giống lỗi mạng: giao diện tự bỏ qua, để trống
     return tra(d);
   };
-  // Hộp hỏi «Sếp có chắc…» của các nút thao tác: trên web luôn dừng lại, kèm lời giải thích.
-  // Riêng các câu hỏi của phần KPI (vd «Gỡ việc này khỏi KPIPHONG?») vẫn hỏi thật, vì phần đó dùng được trên web.
-  const hoiGoc = window.confirm.bind(window);
-  window.confirm = function (cau) { if (/kpi\.html$/.test(location.pathname) || /KPI/i.test(String(cau || ""))) return hoiGoc(cau); bao(CHI_XEM); return false; };
-  window.prompt = function () { bao(CHI_XEM); return null; };
+  // Hộp hỏi «Sếp có chắc…» và ô nhập của các nút thao tác giữ nguyên như trên máy: bấm trên web là làm thật trên máy nên vẫn phải hỏi lại.
   // Liên kết tải tệp / mở trang của máy (bắt đầu bằng «/») không có trên web.
   document.addEventListener("click", e => {
     const a = e.target.closest && e.target.closest("a[href^='/']");
