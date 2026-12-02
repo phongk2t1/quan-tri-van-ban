@@ -533,7 +533,7 @@ main{padding-top:26px}
       </div>
       <div class="mo" id="vdTinhTrang" style="margin-bottom:10px"></div>
       <div id="vdDs"></div>
-      <p class="mo" style="margin-top:10px">Bấm «Lấy dữ liệu» khi cần: robot đọc các mục của khối «VĂN BẢN ĐI» trên dhtn (chỉ đọc). Văn bản chưa có thì thêm, có rồi thì thôi. Văn bản <b>đã ban hành</b> được ghi một dòng vào trang <b>KPIPHONG</b>; văn bản Sếp đã khai tay (trùng số) không ghi thêm. Không dùng AI.</p>
+      <p class="mo" style="margin-top:10px">Bấm «Lấy dữ liệu» khi cần: robot đọc các mục của khối «VĂN BẢN ĐI» trên dhtn (chỉ đọc), <b>chỉ từ ngày 01/12/2026</b> và <b>gặp văn bản đã lưu thì dừng</b> nên mỗi lượt chỉ mất một hai phút. Văn bản chưa có thì thêm, có rồi thì thôi. Văn bản <b>đã ban hành</b> được ghi một dòng vào trang <b>KPIPHONG</b>; văn bản Sếp đã khai tay (trùng số) không ghi thêm. Không dùng AI.</p>
     </div>
   </section>
 
@@ -910,7 +910,7 @@ main{padding-top:26px}
 </div>
 <div class="thong-bao" id="tb"></div>
 
-<script src="assets/web-khung.js?v=e71d8c6433"></script>
+<script src="assets/web-khung.js?v=31f293f1e2"></script>
 <script src="assets/web-chi-xem.js?v=c1ea7f028a"></script>
 <script>
 let NHAN = {}, TAB = "dashboard", HIEN_TAI = null, TAB_TRUOC = "dashboard";
@@ -1370,7 +1370,7 @@ async function vdnNhip(){
       : k.k === "doi" ? (kq.da_co == null ? (chay ? "đang đối chiếu…" : "chờ lưu xong") : `đã có ${kq.da_co} · chưa có ${kq.chua_co}`)
       : (kq.kpi_ghi == null ? (chay ? "đang ghi…" : "chờ đối chiếu") : kq.kpi_ghi ? `ghi mới ${kq.kpi_ghi} dòng` : "không có dòng mới");
   });
-  $("#vdTamSo").textContent = (kq.tong != null ? kq.tong : doc) + " văn bản";
+  $("#vdTamSo").textContent = (kq.tong != null ? kq.tong : doc) + " văn bản mới xem";
   $("#vdTamTt").textContent = {dang_nhap: "Robot đang đăng nhập dhtn…", doc: "Robot đang lần lượt mở từng mục trên dhtn", luu: "Đang lưu vào máy", kpi: "Đang đối chiếu và ghi KPI", xong: "Hoàn tất", loi: "Có lỗi – xem diễn biến bên phải"}[gd] || "Robot chỉ đọc dhtn, không sửa gì trên đó";
   $("#vsMuc").textContent = `${xong}/${muc.length || 5}`; $("#vsVb").textContent = doc; $("#vsMoi").textContent = kq.moi == null ? "–" : kq.moi; $("#vsKpi").textContent = kq.kpi_ghi == null ? "–" : kq.kpi_ghi;
   const giay = t.dang_chay ? Math.max(0, Math.round(Date.now() / 1000 - (t.bat_dau || 0))) : Math.round(((t.buoc || []).slice(-1)[0] || {}).t || 0);
@@ -1385,7 +1385,7 @@ async function vdnNhip(){
   if(!t.dang_chay && (gd === "xong" || gd === "loi")){
     clearInterval(VDN.iv); VDN.iv = null; $("#vdnPhai").classList.add("xong");
     Object.keys(VDN.hat).forEach(id => vdnHat(id, false));
-    const x = $("#vdnXem"); x.disabled = false; x.textContent = gd === "xong" ? `✓ Xong · xem ${kq.tong != null ? kq.tong : doc} văn bản đi` : "Đóng và xem lỗi";
+    const x = $("#vdnXem"); x.disabled = false; x.textContent = gd === "xong" ? `✓ Xong · thêm mới ${kq.moi || 0}, vừa ban hành ${kq.ban_hanh_moi || 0} · xem danh sách` : "Đóng và xem lỗi";
   }
 }
 function nutHoanThanh(v, that){
