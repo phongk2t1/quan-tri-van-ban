@@ -4,9 +4,11 @@
  *   1. Đăng nhập trang quản trị (tài khoản ở trang QUAN_TRI của Google Sheet; mật khẩu được biến thành khoá PBKDF2 ngay trong trình duyệt).
  *   2. Đọc «ảnh chụp» dữ liệu do máy cài phần mềm gửi lên (lệnh web_xem - văn bản mật đã được che từ trên máy).
  *   3. Thay mọi lời gọi /api/... của giao diện: lệnh ĐỌC trả dữ liệu từ ảnh chụp; lệnh THAO TÁC (quét văn bản, dự thảo, hoàn thành, cài đặt…) bị từ chối.
- *   4. RIÊNG phần tự nhập «KPI hôm nay» thì dùng được thật như trên máy: gõ là gợi ý ngay trong trình duyệt (đúng thuật toán của máy);
- *      thêm / sửa / bấm ô / nạp / gỡ được xếp thành LỆNH gửi về máy đã cài phần mềm làm bằng chính mã của máy (lệnh web_lenh),
- *      web chờ kết quả rồi vẽ lại. Vì thế chỉ có MỘT bộ dữ liệu, máy và web luôn khớp nhau.
+ *   4. RIÊNG phần tự nhập «KPI hôm nay» thì dùng được thật như trên máy và KHÔNG CẦN MÁY NÀO BẬT:
+ *      gõ là gợi ý ngay trong trình duyệt; thêm / sửa / bấm ô / nạp / gỡ / đặt mục tiêu được web GHI THẲNG lên trang KPI_VIEC và KPIPHONG
+ *      của bảng tính cá nhân (lệnh kpi_viec_*, cần tài khoản quản trị). Máy cài phần mềm đồng bộ hai chiều với cùng trang KPI_VIEC,
+ *      nên việc nhập ở web có trên máy và ngược lại. Các phép tính ở đây là bản JavaScript của app/kpi_ngay.py (tests/test_web_lenh_tim.py
+ *      so từng kết quả với bản Python). Riêng «Quét 1 chạm» (AI đọc tin trên máy) vẫn phải nhờ máy làm.
  * Không có AI, không gửi dữ liệu đi đâu ngoài máy chủ Apps Script của chính bảng tính quản trị. */
 (function () {
   "use strict";
@@ -93,7 +95,7 @@
     let n = document.getElementById("webNhan");
     if (!n) { n = document.createElement("div"); n.id = "webNhan"; n.style.cssText = "margin-top:8px;font-size:12.5px;opacity:.92;color:#fff"; dau.appendChild(n); }
     const ls = Object.values(LUC).sort(), l = ls[ls.length - 1] || "";
-    n.textContent = "🌐 Bản xem trên web · " + (kho.doc("qt_ten") ? kho.doc("qt_ten") + " · " : "") + (l ? "dữ liệu máy gửi lúc " + l.slice(11, 16) + " ngày " + l.slice(8, 10) + "/" + l.slice(5, 7) : "máy chưa gửi dữ liệu lần nào") + (/kpi\.html$/.test(location.pathname) ? " · tự nhập KPI ở đây được máy thực hiện như khi làm trên máy" : " · chỉ xem (riêng phần tự nhập KPI dùng được)");
+    n.textContent = "🌐 Bản xem trên web · " + (kho.doc("qt_ten") ? kho.doc("qt_ten") + " · " : "") + (l ? "dữ liệu máy gửi lúc " + l.slice(11, 16) + " ngày " + l.slice(8, 10) + "/" + l.slice(5, 7) : "máy chưa gửi dữ liệu lần nào") + (/kpi\.html$/.test(location.pathname) ? " · tự nhập KPI dùng như trên máy, ghi thẳng vào bảng tính" : " · chỉ xem (riêng phần tự nhập KPI dùng được)");
   }
 
   // ---------- gợi ý việc khi gõ: bản JavaScript của hàm kpi_ngay.tim trên máy (tests/test_web_tim.py so từng kết quả với bản Python) ----------
@@ -163,21 +165,144 @@
     }
     return {loi: "Máy đã cài phần mềm chưa phản hồi (có thể đang tắt hoặc mất mạng). Lệnh đã xếp hàng: máy sẽ làm khi hoạt động lại, Sếp mở lại trang sau để xem kết quả."};
   }
-  const gioAnh = k => { const l = LUC[k]; return l ? new Date(l.replace(" ", "T") + "+07:00").getTime() : 0; };   // lúc máy chủ nhận ảnh chụp (giờ Việt Nam)
+  // ---------- TỰ NHẬP KPI: web ghi thẳng lên trang KPI_VIEC (nơi gốc dùng chung với máy) ----------
+  const VIEC = {};                                   // ngày → {viec, tong, muc_tieu, t}
+  const SO_KHOA = new Map(), KHOA_SO = new Map();    // giao diện cần mã số cho từng việc; nơi lưu dùng khoá chữ
+  const idCua = k => { if (!KHOA_SO.has(k)) { const n = KHOA_SO.size + 1; KHOA_SO.set(k, n); SO_KHOA.set(n, k); } return KHOA_SO.get(k); };
+  const khoaMoi = () => [...crypto.getRandomValues(new Uint8Array(7))].map(b => b.toString(16).padStart(2, "0")).join("");
+  const hai = n => String(n).padStart(2, "0");
+  const homNay = () => { const d = new Date(); return `${d.getFullYear()}-${hai(d.getMonth() + 1)}-${hai(d.getDate())}`; };
+  const bayGio = () => { const d = new Date(); return `${homNay()} ${hai(d.getHours())}:${hai(d.getMinutes())}:${hai(d.getSeconds())}`; };
+  const soThuc = v => { const n = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(n) ? n : null; };
+  const chuO = c => (/^[=+\-@]/.test(String(c || "")) ? "'" + c : String(c || ""));   // như _o() trên máy: không cho chữ thành công thức
+  const tron = (x, n) => { const m = Math.pow(10, n); return Math.round((x + Number.EPSILON) * m) / m; };
+  class LoiNhap extends Error {}
+  async function mayChu(g) {
+    let r;
+    try { r = await goi({...g, phien: kho.doc("qt_phien")}); } catch (e) { throw new LoiNhap("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại."); }
+    if (r.het_phien) { kho.xoa("qt_phien"); hienDangNhap("Phiên đăng nhập đã hết hạn. Mời đăng nhập lại."); throw new LoiNhap("Phiên đăng nhập đã hết hạn"); }
+    if (r.loi) throw new LoiNhap(r.loi);
+    return r;
+  }
+  async function taiNgay(ng, ep) {
+    if (!ep && VIEC[ng] && Date.now() - VIEC[ng].t < 3000) return VIEC[ng];
+    const r = await mayChu({hanh_dong: "kpi_viec_ds", ngay: ng});
+    VIEC[ng] = {viec: r.viec || [], tong: r.tong, muc_tieu: r.muc_tieu || {}, t: Date.now()};
+    return VIEC[ng];
+  }
+  const luuViec = async (ng, x) => {   // ghi một việc rồi cập nhật ngay bản đang giữ trong trình duyệt
+    x.cap_nhat = Date.now();
+    await mayChu({hanh_dong: "kpi_viec_luu", viec: [x]});
+    const v = VIEC[ng] || (VIEC[ng] = {viec: [], tong: null, muc_tieu: {}, t: 0});
+    v.viec = v.viec.filter(o => o.khoa !== x.khoa).concat(x.da_xoa === "1" ? [] : [x]);
+    v.t = Date.now();
+  };
+  const timViecDaTai = id => { const k = SO_KHOA.get(Number(id)); for (const ng of Object.keys(VIEC)) { const x = VIEC[ng].viec.find(o => o.khoa === k); if (x) return [ng, x]; } return [null, null]; };
+  const danhMuc = () => (lay("kpi-ngay/nguon-tim") || {}).dm || [];
+
+  function suaViec(g, moi) {   // bản JS của kpi_ngay.sua: cùng điều kiện, cùng câu báo lỗi
+    if (g.trang_thai === "da_ghi" && "trang_thai" in moi) throw new LoiNhap("Việc này đã ghi KPI rồi");
+    if ("viec" in moi) { g.viec = String(moi.viec == null ? "" : moi.viec).replace(/\s+/g, " ").trim().slice(0, 500); if (g.viec.length < 6) throw new LoiNhap("Tên công việc quá ngắn"); }
+    if ("ma" in moi) { if (!danhMuc().some(d => d.ma === moi.ma)) throw new LoiNhap("Mã sản phẩm không có trong danh mục"); g.ma = moi.ma; }
+    if ("so_luong" in moi) { const sl = soThuc(moi.so_luong) || 0; if (!(sl > 0 && sl <= 50)) throw new LoiNhap("Số lượng phải từ 0 đến 50"); g.so_luong = sl; }
+    if ("minh_chung" in moi) g.minh_chung = String(moi.minh_chung == null ? "" : moi.minh_chung).slice(0, 300);
+    if (moi.trang_thai === "moi" || moi.trang_thai === "bo") g.trang_thai = moi.trang_thai;
+    return g;
+  }
+  function dongKpi(g, sp, heSo) {   // bản JS của kpi_ngay.dong_kpi: một dòng KPIPHONG cho một việc
+    const k = Number(g.so_luong) || 1;
+    return {ngay: `${g.ngay.slice(8, 10)}/${g.ngay.slice(5, 7)}/${g.ngay.slice(0, 4)}`, noi_dung: chuO(g.viec), minh_chung: chuO(g.minh_chung || ""),
+            loai: sp.loai, muc_dich: sp.muc_dich, ten_sp: sp.ten, ma: sp.ma, tg_chuan: sp.thoi_gian, i: 0, j: 0, k: k, don_vi: sp.don_vi,
+            m: tron((Number(sp.diem) || 0) * k, 6), n: heSo.n, o: heSo.o, p: heSo.p};
+  }
+  async function napMot(ng, g) {
+    if (!g || g.trang_thai === "bo") throw new LoiNhap("Không thấy việc cần ghi");
+    const nt = lay("kpi-ngay/nguon-tim") || {}, sp = (nt.dm || []).find(d => d.ma === g.ma);
+    if (!sp) throw new LoiNhap("Chưa chọn mã sản phẩm trong danh mục");
+    const dong = dongKpi(g, sp, nt.he_so || {});
+    const r = await mayChu({hanh_dong: "kpi_viec_nap", khoa: g.khoa, dong});
+    Object.assign(g, r.viec || {}); VIEC[ng].t = 0;
+    return `KPIPHONG › dòng ${r.dong} (${r.moi ? "thêm mới" : "cập nhật"}) · ${sp.ma} · ${+dong.m.toPrecision(6)} điểm`;
+  }
+  const PHUT_MOI_LUOT = 30;
+  async function bamNhanh(ng, maCv, them) {   // bản JS của kpi_ngay.bam_nhanh: cả ngày gộp thành MỘT dòng K01 tính theo giờ
+    const mau = ((lay("kpi-ngay") || {}).nut_nhanh || []), ten = {}; mau.forEach(n => { ten[n.ma_cv] = n.ten; });
+    if (!(maCv in ten)) throw new LoiNhap("Loại việc không hợp lệ");
+    const v = await taiNgay(ng, true), g = v.viec.find(o => o.nguon === "nhanh");
+    let dem = {}; try { dem = g ? JSON.parse(g.chi_tiet || "{}") : {}; } catch (e) { dem = {}; }
+    dem[maCv] = Math.max(0, (dem[maCv] || 0) + (Number(them) >= 0 ? 1 : -1));
+    Object.keys(dem).forEach(m => { if (!(dem[m] > 0)) delete dem[m]; });
+    const tong = Object.values(dem).reduce((a, b) => a + b, 0);
+    const viec = "Hỗ trợ, vận hành hệ thống trong ngày: " + Object.keys(dem).filter(m => m in ten).map(m => `${ten[m]} (${dem[m]} lượt)`).join("; ");
+    const gio = Math.max(0.5, tronChan(tong * PHUT_MOI_LUOT / 60 * 2) / 2);
+    if (!g) {
+      if (tong) await luuViec(ng, {khoa: "nhanh-" + ng, ngay: ng, nguon: "nhanh", viec, ma: "K01", so_luong: gio, ly_do: `Sổ hỗ trợ một chạm · ${PHUT_MOI_LUOT} phút mỗi lượt`,
+                                   minh_chung: `${tong} lượt hỗ trợ trong ngày`, ai: "", luc: bayGio(), trang_thai: "moi", ma_cv: "", chi_tiet: JSON.stringify(dem), khoa_kpi: "", dong: "", diem: "", loi: ""});
+    } else if (tong) {
+      await luuViec(ng, {...g, viec, so_luong: gio, minh_chung: `${tong} lượt hỗ trợ trong ngày`, chi_tiet: JSON.stringify(dem), trang_thai: "moi"});
+    } else if (g.trang_thai === "da_ghi") {
+      throw new LoiNhap("Dòng hỗ trợ của ngày đã nạp KPI – bấm «Gỡ» ở dòng đó trước khi bớt về 0");
+    } else {
+      await luuViec(ng, {...g, da_xoa: "1"});
+    }
+    return {luot: dem[maCv] || 0, tong};
+  }
+  async function thaoTacKpi(hd, ng, d) {   // trả đúng dạng {tb} / {loi} như API của máy
+    if (hd === "them") {
+      const nt = lay("kpi-ngay/nguon-tim") || {};
+      const g = suaViec({khoa: khoaMoi(), ngay: ng, nguon: "tay", viec: "(chưa nhập)", ma: "", so_luong: 1, ly_do: "Sếp tự nhập", minh_chung: "", ai: "", luc: bayGio(), trang_thai: "moi",
+                         ma_cv: (nt.vtvl || []).some(x => x.ma === d.ma_cv) ? d.ma_cv : "", chi_tiet: "", khoa_kpi: "", dong: "", diem: "", loi: ""},
+                        {viec: d.viec || "", ma: d.ma || "", so_luong: d.so_luong || 1});
+      await luuViec(ng, g);
+      return {tb: "Đã thêm việc – bấm «Ghi KPI» để đưa vào KPIPHONG"};
+    }
+    if (hd === "nhanh") return bamNhanh(ng, d.ma_cv || "", d.them == null ? 1 : d.them);
+    if (hd === "muc_tieu" && !("ai_dung" in d) && !("doc_lenh_ai" in d) && !("ten" in d)) {
+      const cu = (VIEC[ng] && VIEC[ng].muc_tieu) || (await taiNgay(ng)).muc_tieu || {}, mt = {muc_tieu_ngay: cu.muc_tieu_ngay || 0, muc_tieu_thang: cu.muc_tieu_thang || 0};
+      for (const k of ["muc_tieu_ngay", "muc_tieu_thang"]) if (k in d) { const v = soThuc(d[k]) || 0; if (!(v >= 0 && v <= 1000)) throw new LoiNhap("Mục tiêu điểm phải từ 0 đến 1000"); mt[k] = v; }
+      const r = await mayChu({hanh_dong: "kpi_muc_tieu", muc_tieu: {...mt, cap_nhat: Date.now()}});
+      Object.keys(VIEC).forEach(n => { VIEC[n].muc_tieu = r.muc_tieu; });
+      return {tb: "Đã lưu mục tiêu", ...r.muc_tieu};
+    }
+    if (hd === "nap") {
+      const kq = [];
+      for (const id of (d.ids || []).filter(Number.isInteger).slice(0, 60)) {
+        const [n2, g] = timViecDaTai(id);
+        try { kq.push({id, ok: true, tb: await napMot(n2, g)}); } catch (e) { kq.push({id, ok: false, tb: String(e.message).slice(0, 200)}); }
+      }
+      return {tb: `Đã nạp ${kq.filter(x => x.ok).length}/${kq.length} việc vào KPIPHONG`, kq};
+    }
+    const [n2, g] = timViecDaTai(d.id);
+    if (!g) throw new LoiNhap(hd === "ghi" ? "Không thấy việc cần ghi" : "Không thấy gợi ý");
+    if (hd === "sua") { await luuViec(n2, suaViec({...g}, d)); return {tb: "Đã lưu"}; }
+    if (hd === "ghi") {
+      if (["viec", "ma", "so_luong", "minh_chung"].some(k => k in d)) { const moi = {...d}; delete moi.trang_thai; const g2 = suaViec({...g}, moi); await luuViec(n2, g2); return {tb: "Đã ghi: " + await napMot(n2, VIEC[n2].viec.find(o => o.khoa === g2.khoa))}; }
+      return {tb: "Đã ghi: " + await napMot(n2, g)};
+    }
+    if (hd === "go") {
+      if (g.trang_thai !== "da_ghi") throw new LoiNhap("Việc này chưa nạp KPI");
+      const r = await mayChu({hanh_dong: "kpi_viec_go", khoa: g.khoa});
+      Object.assign(g, r.viec || {}); VIEC[n2].t = 0;
+      return {tb: r.xoa ? "Đã gỡ khỏi KPIPHONG" : "Không thấy dòng trên KPIPHONG (có thể đã bị xoá tay) – đã đưa việc về chờ nạp"};
+    }
+    return null;   // việc cần máy làm (Quét 1 chạm, ghi nhật ký cho AI, kéo việc mẫu)
+  }
   let dangHoi = null, hoiLuc = 0;
   async function kpiNgay(q) {
-    const anh = lay("kpi-ngay") || {}, ng = q.get("ngay") || anh.ngay || "", moi = KPI_MOI[ng];
-    const dung = moi && !(ng === anh.ngay && gioAnh("kpi-ngay") > moi.t + 60000) ? moi.d : (ng === anh.ngay ? anh : null);
-    // đang «Quét 1 chạm» (hoặc ngày chưa có dữ liệu): hỏi máy, nhưng không quá 4 giây một lần và không hỏi chồng nhau
-    const canHoi = !dung || (dung.tinh_trang && dung.tinh_trang.dang_chay) || q.get("ai") === "1";
-    if (canHoi && !dangHoi && Date.now() - hoiLuc > 4000) {
-      hoiLuc = Date.now();
-      dangHoi = quaMay("kpi-ngay", thamSo(q), null, dung ? 25 : 40).finally(() => { dangHoi = null; });
-    }
-    if (dung) return dung;
-    if (dangHoi) { const kq = await dangHoi; if (kq && !kq.loi && kq.ngay) return kq; }
-    return {...anh, ngay: ng, goi_y: [], nhat_ky: [], nut_nhanh: (anh.nut_nhanh || []).map(x => ({...x, luot: 0})),
-            tong: {...(anh.tong || {}), ngay: ((anh.tong || {}).theo_ngay || {})[ng.split("-").reverse().join("/")] || {viec: 0, chuan: 0, dat: 0}}};
+    const anh = lay("kpi-ngay") || {}, ng = q.get("ngay") || homNay(), v = await taiNgay(ng), may = KPI_MOI[ng];
+    // đang «Quét 1 chạm»: tình hình quét lấy từ máy (không quá 4 giây hỏi một lần, không hỏi chồng nhau)
+    const dangQuet = may && Date.now() - may.t < 600000 && may.d.tinh_trang && may.d.tinh_trang.dang_chay;
+    if (dangQuet && !dangHoi && Date.now() - hoiLuc > 4000) { hoiLuc = Date.now(); dangHoi = quaMay("kpi-ngay", thamSo(q), null, 25).finally(() => { dangHoi = null; VIEC[ng] && (VIEC[ng].t = 0); }); }
+    let dem = {}; const nh = v.viec.find(o => o.nguon === "nhanh"); try { dem = nh ? JSON.parse(nh.chi_tiet || "{}") : {}; } catch (e) { dem = {}; }
+    const so = x => (x === "" || x == null ? null : Number(x));
+    const goiY = v.viec.map(o => ({...o, id: idCua(o.khoa), so_luong: Number(o.so_luong) || 1, dong: so(o.dong), diem: so(o.diem), loi: o.loi || null}))
+      .sort((a, b) => (b.trang_thai === "moi") - (a.trang_thai === "moi") || (a.luc < b.luc ? 1 : a.luc > b.luc ? -1 : 0) || Number(b.cap_nhat) - Number(a.cap_nhat));
+    const t = v.tong, cong = k => tron(Object.values(t || {}).reduce((a, x) => a + (Number(x[k]) || 0), 0), 4), mt = v.muc_tieu || {};
+    return {...anh, ngay: ng, hom_nay: homNay(),
+            cai_dat: {...(anh.cai_dat || {}), ...(Number(mt.cap_nhat) > 0 ? {muc_tieu_ngay: mt.muc_tieu_ngay || 0, muc_tieu_thang: mt.muc_tieu_thang || 0} : {})},
+            tinh_trang: dangQuet ? may.d.tinh_trang : {...(anh.tinh_trang || {}), dang_chay: false, tb: ""}, ai_su_kien: dangQuet ? (may.d.ai_su_kien || []) : [],
+            nhat_ky: [], goi_y: goiY, nut_nhanh: (anh.nut_nhanh || []).map(n => ({...n, luot: dem[n.ma_cv] || 0})),
+            tong: t == null ? null : {ngay: t[ng.split("-").reverse().join("/")] || {viec: 0, chuan: 0, dat: 0}, thang: {viec: Math.trunc(cong("viec")), chuan: cong("chuan"), dat: cong("dat")}, theo_ngay: t}};
   }
   // báo cho máy biết trang KPI đang mở → máy hỏi hàng chờ dày hơn, lệnh đầu tiên không phải đợi lâu
   function goMay() { if (kho.doc("qt_phien") && kho.doc("qt_vai") === "quan_tri") goi({hanh_dong: "web_lenh", phien: kho.doc("qt_phien"), duong: "ping", ts: "", than: null}).catch(() => {}); }
@@ -230,7 +355,10 @@
       if (duong === "dang-xuat") { try { await goi({hanh_dong: "dang_xuat", phien: kho.doc("qt_phien")}); } catch (e) { /* mất mạng vẫn xoá phiên trên trình duyệt */ } kho.xoa("qt_phien"); kho.xoa("qt_ten"); kho.xoa("qt_vai"); return tra({ok: true}); }
       if (QUA_MAY.test(duong)) {   // tự nhập KPI: gửi về máy làm thật
         let than = {}; try { than = JSON.parse((o && o.body) || "{}"); } catch (e) { than = {}; }
-        bao("Đang gửi về máy…");
+        const hd = duong.split("/")[1], ng = q.get("ngay") || homNay();
+        try { const kq = await thaoTacKpi(hd, ng, than); if (kq) return tra(kq); }
+        catch (e) { if (e instanceof LoiNhap) return tra({loi: e.message}); throw e; }
+        bao("Việc này cần máy đã cài phần mềm làm (AI đọc tin trên máy) – đang gửi về máy…");
         return tra(await quaMay(duong, thamSo(q), than));
       }
       bao(CHI_XEM);
@@ -252,7 +380,7 @@
     if (a) { e.preventDefault(); e.stopPropagation(); bao("Tệp và trang này chỉ mở được trên máy đã cài phần mềm."); }
   }, true);
 
-  window.WEB_CHI_XEM = {nap, hienDangNhap, timViec};
+  window.WEB_CHI_XEM = {nap, hienDangNhap, timViec, dongKpi};
   const batDau = () => { nap(); setInterval(() => { if (kho.doc("qt_phien")) nap(); }, 300000); };   // 5 phút đọc lại ảnh chụp một lần
   if (document.body) batDau(); else document.addEventListener("DOMContentLoaded", batDau);
 })();
