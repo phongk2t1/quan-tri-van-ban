@@ -838,8 +838,8 @@ main{padding-top:26px}
 </div>
 <div class="thong-bao" id="tb"></div>
 
-<script src="assets/web-khung.js"></script>
-<script src="assets/web-chi-xem.js"></script>
+<script src="assets/web-khung.js?v=472d7c0a94"></script>
+<script src="assets/web-chi-xem.js?v=fb13bf2303"></script>
 <script>
 let NHAN = {}, TAB = "dashboard", HIEN_TAI = null, TAB_TRUOC = "dashboard";
 const $ = s => document.querySelector(s);
@@ -2009,6 +2009,6 @@ async function hdThuMuc(id, hd){ thongBao(hd==='quet'?'Đang quét lại thư m�
 function locKhoModal(){ const q = ($("#mLocKho").value||"").toLowerCase(); document.querySelectorAll("#mKho label").forEach(l => l.style.display = (!q || l.innerText.toLowerCase().includes(q) || l.querySelector('input').checked) ? "" : "none"); }
 
 </script>
-<script src="assets/phan_phoi.js"></script>
+<script src="assets/phan_phoi.js?v=f80172eabb"></script>
 </body>
 </html>
