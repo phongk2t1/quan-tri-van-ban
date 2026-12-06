@@ -256,13 +256,14 @@
     if ("ma" in moi) { if (!danhMuc().some(d => d.ma === moi.ma)) throw new LoiNhap("Mã sản phẩm không có trong danh mục"); g.ma = moi.ma; }
     if ("so_luong" in moi) { const sl = soThuc(moi.so_luong) || 0; if (!(sl > 0 && sl <= 50)) throw new LoiNhap("Số lượng phải từ 0 đến 50"); g.so_luong = sl; }
     if ("minh_chung" in moi) g.minh_chung = String(moi.minh_chung == null ? "" : moi.minh_chung).slice(0, 300);
+    for (const k of ["tg_chuan_bi", "tg_thuc_te"]) if (k in moi) { const v = soThuc(moi[k]) || 0; if (!(v >= 0 && v <= 500)) throw new LoiNhap("Thời gian phải từ 0 đến 500 giờ"); g[k] = v; }
     if (moi.trang_thai === "moi" || moi.trang_thai === "bo") g.trang_thai = moi.trang_thai;
     return g;
   }
   function dongKpi(g, sp, heSo) {   // bản JS của kpi_ngay.dong_kpi: một dòng KPIPHONG cho một việc
     const k = Number(g.so_luong) || 1;
     return {ngay: `${g.ngay.slice(8, 10)}/${g.ngay.slice(5, 7)}/${g.ngay.slice(0, 4)}`, noi_dung: chuO(g.viec), minh_chung: chuO(g.minh_chung || ""),
-            loai: sp.loai, muc_dich: sp.muc_dich, ten_sp: sp.ten, ma: sp.ma, tg_chuan: sp.thoi_gian, i: 0, j: 0, k: k, don_vi: sp.don_vi,
+            loai: sp.loai, muc_dich: sp.muc_dich, ten_sp: sp.ten, ma: sp.ma, tg_chuan: sp.thoi_gian, i: Number(g.tg_chuan_bi) || 0, j: Number(g.tg_thuc_te) || 0, cap_ij: true, k: k, don_vi: sp.don_vi,
             m: tron((Number(sp.diem) || 0) * k, 6), n: heSo.n, o: heSo.o, p: heSo.p};
   }
   async function napMot(ng, g) {
@@ -345,7 +346,7 @@
     if (dangQuet && !dangHoi && Date.now() - hoiLuc > 4000) { hoiLuc = Date.now(); dangHoi = quaMay("kpi-ngay", thamSo(q), null, 25).finally(() => { dangHoi = null; VIEC[ng] && (VIEC[ng].t = 0); }); }
     let dem = {}; const nh = v.viec.find(o => o.nguon === "nhanh"); try { dem = nh ? JSON.parse(nh.chi_tiet || "{}") : {}; } catch (e) { dem = {}; }
     const so = x => (x === "" || x == null ? null : Number(x));
-    const goiY = v.viec.map(o => ({...o, id: idCua(o.khoa), so_luong: Number(o.so_luong) || 1, dong: so(o.dong), diem: so(o.diem), loi: o.loi || null}))
+    const goiY = v.viec.map(o => ({...o, id: idCua(o.khoa), so_luong: Number(o.so_luong) || 1, dong: so(o.dong), diem: so(o.diem), loi: o.loi || null, tg_chuan_bi: so(o.tg_chuan_bi), tg_thuc_te: so(o.tg_thuc_te)}))
       .sort((a, b) => (b.trang_thai === "moi") - (a.trang_thai === "moi") || (a.luc < b.luc ? 1 : a.luc > b.luc ? -1 : 0) || Number(b.cap_nhat) - Number(a.cap_nhat));
     const t = v.tong, cong = k => tron(Object.values(t || {}).reduce((a, x) => a + (Number(x[k]) || 0), 0), 4), mt = v.muc_tieu || {};
     return {...anh, ngay: ng, hom_nay: homNay(),
