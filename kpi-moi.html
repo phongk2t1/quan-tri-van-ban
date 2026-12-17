@@ -73,7 +73,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;b
 <div class="day"><div><small id="tom">–</small><button class="nut" id="nutNap" onclick="nap()">Nạp cả hai nơi</button></div></div>
 <div id="bao" role="status"></div>
 
-<script src="assets/web-khung.js?v=3d87c09aba"></script>
+<script src="assets/web-khung.js?v=d6ce3afd8c"></script>
 <script src="assets/web-chi-xem.js?v=d976b706a2"></script>
 <script>window.TEP_KPI_NL = "assets/kpi-netlify/";</script>
 <script>
@@ -107,7 +107,7 @@ async function tai(){
 const ds = () => D.goi_y.filter(x => x.trang_thai !== "bo" && D.ngay === N.hom_nay);
 const daGui = x => N.hang_cho.find(h => h.khoa === "kn:" + (x.khoa || "id" + x.id));
 function giaTri(x){
-  if(!SUA[x.id]){ const g = goiY(x.viec)[0]; SUA[x.id] = {code: g ? g.code : "", qty: x.so_luong || 1, han: N.cai_dat.han || "bt"}; }
+  if(!SUA[x.id]){ const g = CAT.some(c => c.code === x.ma) ? {code: x.ma} : goiY(x.viec)[0]; SUA[x.id] = {code: g ? g.code : "", qty: x.so_luong || 1, han: N.cai_dat.han || "bt"}; }
   return SUA[x.id];
 }
 function ve(){

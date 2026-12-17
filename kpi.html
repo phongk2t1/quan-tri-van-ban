@@ -188,7 +188,7 @@ textarea{resize:vertical;min-height:64px}
   </div>
  </div>
  <div class="phai">
-  <div class="duoi"><div><button class="nut-lon xanh" id="nutNap" onclick="nap()" disabled>✅ Đồng ý nạp KPI</button></div></div>
+  <div class="duoi"><div style="display:flex;gap:8px"><button class="nut-lon xanh" id="nutNap" onclick="nap(NL && NL.cai_dat.tu_mot_cham)" disabled>✅ Đồng ý nạp KPI</button><button class="nut-lon" id="nutNap2" onclick="nap(true)" disabled style="flex:0 0 38%;display:none" title="Nạp KPIPHONG và ghi bản nháp lên hệ thống KPI cơ quan">🏛 Nạp cả 2</button></div></div>
   <h2>Việc nên chấm KPI <small id="soViec"></small></h2>
   <div id="ds"></div>
 
@@ -220,7 +220,7 @@ textarea{resize:vertical;min-height:64px}
 </div>
 <div id="bao" role="status"></div>
 
-<script src="assets/web-khung.js?v=3d87c09aba"></script>
+<script src="assets/web-khung.js?v=d6ce3afd8c"></script>
 <script src="assets/web-chi-xem.js?v=d976b706a2"></script>
 <script>
 const $ = s => document.querySelector(s);
@@ -230,7 +230,7 @@ const api = async (u, o) => { const r = await fetch(u, o); if(r.status === 401){
 const post = (u, d) => api(u, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(d || {})});
 function bao(t){ const e = $("#bao"); e.textContent = t; e.style.display = "block"; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = "none", 4200); }
 
-let D = null, NGAY = "", BO_CHON = new Set(), MO = new Set(), TIM = [];
+let D = null, NL = null, NGAY = "", BO_CHON = new Set(), MO = new Set(), TIM = [];
 const q = () => NGAY ? "?ngay=" + NGAY : "";
 const diemCua = x => { const d = D.dm.find(m => m.ma === x.ma); return (d ? d.diem : 0) * (x.so_luong || 1); };
 const choNap = () => D.goi_y.filter(x => x.trang_thai === "moi" && !BO_CHON.has(x.id));
@@ -238,7 +238,7 @@ const choNap = () => D.goi_y.filter(x => x.trang_thai === "moi" && !BO_CHON.has(
 function doiNgay(n){ const d = new Date(NGAY + "T12:00:00"); d.setDate(d.getDate() + n); const moi = d.toISOString().slice(0, 10); if(moi > D.hom_nay) return; NGAY = moi; BO_CHON.clear(); MO.clear(); tai(); }
 
 async function tai(){
-  D = await api("/api/kpi-ngay" + q());
+  [D, NL] = await Promise.all([api("/api/kpi-ngay" + q()), api("/api/kpi-netlify").catch(() => NL)]);
   NGAY = D.ngay;
   $("#ngayChu").textContent = (NGAY === D.hom_nay ? "Hôm nay · " : "") + NGAY.slice(8) + "/" + NGAY.slice(5, 7);
   const t = D.tong, cd = D.cai_dat, dn = t ? t.ngay.chuan : 0;
@@ -265,7 +265,9 @@ function veDs(){
   $("#soViec").textContent = ds.length ? `${ds.length} việc` : "";
   $("#dCho").textContent = cho.length ? `${cho.length} việc · ${so(tong)} điểm` : "0";
   $("#nutNap").disabled = !cho.length;
-  $("#nutNap").textContent = cho.length ? `✅ Đồng ý nạp KPI · ${cho.length} việc · ${so(tong)} điểm` : "✅ Đồng ý nạp KPI";
+  const ca2 = NL && NL.cai_dat.tu_mot_cham, coCQ = NL && NL.tai_khoan;   // đã khai tài khoản KPI cơ quan thì mới có «Nạp cả 2»
+  $("#nutNap").textContent = (ca2 ? "✅ Nạp cả 2 nơi" : "✅ Đồng ý nạp KPI") + (cho.length ? ` · ${cho.length} việc · ${so(tong)} điểm` : "");
+  $("#nutNap2").style.display = coCQ && !ca2 ? "" : "none"; $("#nutNap2").disabled = !cho.length;
   const lua = x => D.dm.map(d => `<option value="${esc(d.ma)}" ${d.ma === x.ma ? "selected" : ""}>${esc(d.ma)} · ${esc(d.muc_n)} · ${so(d.diem)}đ · ${esc(d.ten.slice(0, 60))}</option>`).join("");
   $("#ds").innerHTML = ds.length ? ds.map(x => {
     const xong = x.trang_thai === "da_ghi", chon = !xong && !BO_CHON.has(x.id), mo = MO.has(x.id);
@@ -417,11 +419,18 @@ async function nhipNao(){
   }
 }
 
-async function nap(){
-  const ids = choNap().map(x => x.id); if(!ids.length) return;
-  $("#nutNap").disabled = true; $("#nutNap").innerHTML = '<span class="quay"></span> Đang nạp vào KPIPHONG…';
+// caHai: nạp KPIPHONG rồi ghi bản nháp lên KPI cơ quan (mã hai bên dùng chung một bộ: CV01, BC03…)
+async function nap(caHai){
+  const ds = choNap(), ids = ds.map(x => x.id); if(!ids.length) return;
+  $("#nutNap").disabled = $("#nutNap2").disabled = true; $("#nutNap").innerHTML = '<span class="quay"></span> Đang nạp vào KPIPHONG…';
   const r = await post("/api/kpi-ngay/nap", {ids});
-  bao(r.tb || r.loi || "Xong"); await tai();
+  let tb = r.tb || r.loi || "Xong";
+  if(caHai && !r.loi){
+    if(NGAY !== D.hom_nay) tb += " · KPI cơ quan chỉ nhận việc của hôm nay nên không gửi";
+    else { const r2 = await post("/api/kpi-netlify/nap", {chi_co_quan: true, viec: ds.map(x => ({id: x.id, khoa: x.khoa || "", nd: x.viec, code: x.ma, qty: x.so_luong || 1}))});
+      tb += " · " + (r2.tb || r2.loi || ""); }
+  }
+  bao(tb); await tai();
 }
 async function tim(){
   const dong = $("#go").value.split("\n").pop().trim(); if(dong.length < 2){ $("#tim").innerHTML = ""; return; }
