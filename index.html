@@ -1444,8 +1444,7 @@ async function hoanThanh(id){
   const ids = id ? [id] : [...HT_CHON]; if(!ids.length) return;
   const ds = DA_DOC.filter(v => ids.includes(v.id)), that = HT.che_do === "lam_that";
   const liet = ds.slice(0, 12).map((v, i) => `${i + 1}. ${v.so_hieu || "(không số)"} – ${(v.trich_yeu || "").slice(0, 70)}`).join("\n") + (ds.length > 12 ? `\n… và ${ds.length - 12} văn bản nữa` : "");
-  if(!confirm(that ? `HOÀN THÀNH THẬT ${ds.length} văn bản trên dhtn (không hoàn tác được) và ghi KPI vào KPIPHONG, mỗi văn bản một dòng?\n\n${liet}`
-                   : `DIỄN TẬP hoàn thành ${ds.length} văn bản: robot mở cửa sổ hoàn thành trên dhtn, chụp ảnh rồi bấm Đóng (KHÔNG ghi lại), không ghi KPI.\n\n${liet}`)) return;
+  if(that && ds.length >= 5 && !confirm(`HOÀN THÀNH THẬT ${ds.length} văn bản trên dhtn (không hoàn tác được) và ghi KPI vào KPIPHONG, mỗi văn bản một dòng?\n\n${liet}`)) return;
   const tu = Date.now()/1000 - 2, r = await post("/api/hoan-thanh", {ids});
   thongBao(r.tb || r.loi); if(r.loi) return;
   ids.forEach(i => HT_CHON.delete(i)); moTienTrinh("ht", tu);

@@ -141,8 +141,7 @@ function dat(id, k, v){ SUA[id][k] = v; if(k === "code") ve(); }
 async function nap(){
   const viec = ds().filter(x => CHON.has(x.id) && !daGui(x)).map(x => ({id: x.id, khoa: x.khoa || "", nd: x.viec, ...SUA[x.id]}));
   if(!viec.length) return;
-  const that = N.cai_dat.che_do === "lam_that";
-  if(!confirm(`Nạp ${viec.length} việc:\n• KPIPHONG: các việc chưa nạp\n• KPI cơ quan: ${that ? "robot GHI BẢN NHÁP lên trang (Sếp tự trình chấm)" : "DIỄN TẬP – robot chỉ điền thử, không lưu"}\n\n` + viec.map((v, i) => `${i + 1}. ${v.nd.slice(0, 80)} [${v.code || "mã do trang gợi ý"}]`).join("\n"))) return;
+  // chỉ ghi bản nháp (Sếp tự trình chấm) nên bấm là nạp, không hỏi lại
   $("#nutNap").disabled = true;
   const r = await post("/api/kpi-netlify/nap", {viec});
   bao(r.tb || r.loi); CHON.clear(); tai();
