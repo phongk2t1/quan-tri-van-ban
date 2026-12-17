@@ -568,7 +568,7 @@ main{padding-top:26px}
     <!-- KPI HÔM NAY: gõ việc → AI gợi ý theo danh mục sản phẩm + vị trí việc làm → Sếp chọn → ghi KPIPHONG -->
     <div class="the" style="margin-bottom:16px">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-        <h2 style="margin:0">📌 KPI hôm nay</h2><a class="btn chinh" href="kpi.html" style="text-decoration:none">📱 Mở giao diện một chạm</a><input type="date" id="knNgay" onchange="knTai()"><span class="mo" id="knTinhTrang"></span>
+        <h2 style="margin:0">📌 KPI hôm nay</h2><a class="btn chinh" href="kpi.html" style="text-decoration:none">📱 Mở giao diện một chạm</a><a class="btn" href="kpi-moi.html" style="text-decoration:none">🆕 KPI Mới (cả KPI cơ quan)</a><input type="date" id="knNgay" onchange="knTai()"><span class="mo" id="knTinhTrang"></span>
       </div>
       <div id="knTong" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"></div>
       <label>Hôm nay Sếp đã làm gì? Gõ vài chữ (ví dụ «thêm tài khoản», «sửa lỗi phần mềm») là hiện việc liên quan để chọn; hoặc gõ tự nhiên rồi nhờ AI, mỗi dòng một việc</label>
@@ -647,6 +647,28 @@ main{padding-top:26px}
       <label id="htXN" style="display:none;margin:8px 0 0 22px;color:var(--do);cursor:pointer"><input type="checkbox" id="htDongY"> Tôi hiểu: ở chế độ này, mỗi lần bấm «Hoàn thành» là văn bản được kết thúc thật trên dhtn.</label>
       <div style="margin-top:10px"><button class="btn chinh" onclick="luuHoanThanh()">💾 Lưu chế độ</button></div>
       <div class="mo" style="margin-top:8px">KPI: <b>mỗi văn bản một dòng</b> «Đọc, nghiên cứu, tham mưu đề xuất xử lý văn bản đến số …» (mã K01) ở trang <b>KPIPHONG</b> của Google Sheet quản trị; ngày thực hiện là ngày văn bản đến. Văn bản đã nộp KPI sản phẩm riêng không tính lại. Văn bản mật chỉ ghi số hiệu.</div>
+    </div>
+    <div class="the tk-the" style="margin-bottom:18px">
+      <h2 style="margin:0 0 4px">🏛 KPI hệ thống cơ quan <span class="mo" style="font-weight:400;font-size:13px">· trang «Kê khai và điều hành công việc» (kpi-mttq-quangtri.netlify.app) · robot chỉ ghi BẢN NHÁP, Sếp tự trình chấm</span></h2>
+      <div id="nlTrangThai" class="mo" style="margin-bottom:10px">Đang kiểm tra…</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+        <label>Tên đăng nhập<br><input id="nlTk" autocomplete="off" placeholder="vd: tenban.mttq" style="width:200px"></label>
+        <label>Mật khẩu<br><input id="nlMk" type="password" autocomplete="new-password" style="width:200px"></label>
+        <button class="btn" onclick="nlLuuTk()">💾 Lưu tài khoản</button>
+        <button class="btn" id="nlThu" onclick="nlThu()">🔑 Thử đăng nhập &amp; đọc danh sách người chấm</button>
+      </div>
+      <div class="mo" style="margin:6px 0 10px">Mật khẩu cất trong kho mật khẩu của máy (Keychain / Credential Manager), không hiện lại, không ghi nhật ký, không gửi lên Google hay trang web. Tài khoản đang dùng mật khẩu mặc định thì hãy đổi trên trang KPI trước.</div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <label>Lãnh đạo chấm mặc định<br><select id="nlL1"></select></label>
+        <label>Thời hạn mặc định<br><select id="nlHan"><option value="gap">Gấp – trong ngày</option><option value="uutien">Ưu tiên – 1 đến 3 ngày</option><option value="bt">Bình thường – từ 4 ngày</option></select></label>
+      </div>
+      <label style="display:block;margin:10px 0 4px;cursor:pointer"><input type="checkbox" id="nlDaDoc"> Khi văn bản ở tab «Văn bản đã đọc» được <b>hoàn thành thật</b> trên dhtn → tự ghi 1 việc nháp lên KPI cơ quan</label>
+      <label style="display:block;margin:4px 0;cursor:pointer"><input type="checkbox" id="nlVbDi"> Khi robot «Văn bản đi» thấy văn bản <b>ban hành hôm nay</b> → tự ghi 1 việc nháp lên KPI cơ quan</label>
+      <label style="display:block;margin:10px 0 6px;cursor:pointer"><input type="radio" name="nlCD" value="dien_tap" onchange="nlVeXN()"> <b>Diễn tập</b> – robot đăng nhập, điền đủ biểu mẫu, chụp ảnh, <b>không bấm lưu</b>.</label>
+      <label style="display:block;margin:6px 0;cursor:pointer"><input type="radio" name="nlCD" value="lam_that" onchange="nlVeXN()"> <b>Làm thật</b> – robot bấm «Thêm vào danh sách hôm nay» (bản nháp). Không bao giờ bấm «Hoàn thành».</label>
+      <label id="nlXN" style="display:none;margin:8px 0 0 22px;color:var(--do);cursor:pointer"><input type="checkbox" id="nlDongY"> Tôi hiểu: ở chế độ này robot lưu việc thật vào hệ thống KPI của cơ quan (bản nháp, tôi tự trình chấm).</label>
+      <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn chinh" onclick="nlLuu()">💾 Lưu cài đặt KPI cơ quan</button><a class="btn" href="kpi-moi.html" style="text-decoration:none">🆕 Mở trang KPI Mới</a></div>
+      <div class="mo" style="margin-top:8px">Trang KPI cơ quan chỉ nhận việc của <b>ngày hôm nay</b>; việc ngày đã qua vẫn ghi KPIPHONG như cũ. Mỗi việc / văn bản chỉ gửi một lần. Văn bản mật chỉ ghi số hiệu.</div>
     </div>
     <div class="the tk-the" style="margin-bottom:18px">
       <h2 style="margin:0 0 4px">💬 Hộp thư đa kênh <span class="mo" style="font-weight:400;font-size:13px">· Zalo OA · Gmail · Messenger về một nơi · AI soạn trả lời theo ngữ cảnh Sếp cấp</span></h2>
@@ -910,8 +932,8 @@ main{padding-top:26px}
 </div>
 <div class="thong-bao" id="tb"></div>
 
-<script src="assets/web-khung.js?v=9c96cdc7d7"></script>
-<script src="assets/web-chi-xem.js?v=2fbaae8f30"></script>
+<script src="assets/web-khung.js?v=f0407f7b61"></script>
+<script src="assets/web-chi-xem.js?v=d976b706a2"></script>
 <script>
 let NHAN = {}, TAB = "dashboard", HIEN_TAI = null, TAB_TRUOC = "dashboard";
 const $ = s => document.querySelector(s);
@@ -928,7 +950,7 @@ function moTab(t){
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab===t));
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("an", s.id !== "tab-"+t));
   if(t === "kpi") knTai();
-  if(t === "caidat"){ taiAI(false); taiGgQt(); taiTkQt(); taiTkPhanPhoi(); taiHoanThanh(); dkcTai(); kaiTai(); }   // chỉ nạp khi VÀO tab (không nạp lại định kỳ kẻo xoá chữ đang gõ)
+  if(t === "caidat"){ taiAI(false); taiGgQt(); taiTkQt(); taiTkPhanPhoi(); taiHoanThanh(); nlTai(); dkcTai(); kaiTai(); }   // chỉ nạp khi VÀO tab (không nạp lại định kỳ kẻo xoá chữ đang gõ)
   taiLai();
 }
 function quayLai(){ moTab(TAB_TRUOC); }
@@ -1421,6 +1443,32 @@ async function luuHoanThanh(){
   const che_do = document.querySelector('input[name="htCD"]:checked')?.value || "dien_tap";
   const r = await post("/api/hoan-thanh/cau-hinh", {che_do, xac_nhan: $("#htDongY").checked});
   thongBao(r.tb || r.loi); taiHoanThanh();
+}
+// ---- KPI hệ thống cơ quan (netlify) ----
+let NL = null;
+async function nlTai(){
+  NL = await api("/api/kpi-netlify"); const cd = NL.cai_dat;
+  $("#nlTrangThai").innerHTML = (cd.che_do === "lam_that" ? '<b style="color:var(--do)">Đang ở chế độ LÀM THẬT</b>' : "Đang ở chế độ <b>diễn tập</b>")
+    + (NL.tai_khoan ? ` · tài khoản: <b>${esc(NL.tai_khoan)}</b>` : " · <b>chưa khai tài khoản</b>") + (NL.tinh_trang.tb ? ` · lượt gần nhất: ${esc(NL.tinh_trang.tb)}` : "");
+  $("#nlL1").innerHTML = '<option value="">– chưa chọn (bấm «Thử đăng nhập» để đọc danh sách) –</option>' + cd.ds_nguoi_cham.map(u => `<option value="${esc(u.id)}" ${u.id === cd.nguoi_cham ? "selected" : ""}>${esc(u.ten)}</option>`).join("");
+  $("#nlHan").value = cd.han; $("#nlDaDoc").checked = cd.tu_da_doc; $("#nlVbDi").checked = cd.tu_vb_di;
+  document.querySelectorAll('input[name="nlCD"]').forEach(o => o.checked = o.value === cd.che_do);
+  $("#nlDongY").checked = cd.che_do === "lam_that"; nlVeXN();
+}
+function nlVeXN(){ $("#nlXN").style.display = document.querySelector('input[name="nlCD"]:checked')?.value === "lam_that" ? "block" : "none"; }
+async function nlLuuTk(){
+  const r = await post("/api/kpi-netlify/tai-khoan", {tk: $("#nlTk").value, mk: $("#nlMk").value});
+  $("#nlMk").value = ""; thongBao(r.tb || r.loi); nlTai();
+}
+async function nlThu(){
+  $("#nlThu").disabled = true; thongBao("Robot đang đăng nhập thử trang KPI cơ quan…");
+  const r = await post("/api/kpi-netlify/thu-dang-nhap"); $("#nlThu").disabled = false; thongBao(r.tb || r.loi); nlTai();
+}
+async function nlLuu(){
+  const che_do = document.querySelector('input[name="nlCD"]:checked')?.value || "dien_tap";
+  const r = await post("/api/kpi-netlify/cau-hinh", {che_do, xac_nhan: $("#nlDongY").checked, nguoi_cham: $("#nlL1").value, han: $("#nlHan").value,
+    tu_da_doc: $("#nlDaDoc").checked, tu_vb_di: $("#nlVbDi").checked});
+  thongBao(r.tb || r.loi); nlTai();
 }
 const SOAN = new Set();
 

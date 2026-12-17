@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- TỆP TỰ SINH bởi scripts/dung_web_giong_may.py từ app/giao_dien/kpi_moi.html - KHÔNG SỬA TAY -->
+<title>KPI Mới – ghi cả KPIPHONG và KPI cơ quan</title>
+<style>
+:root{--nen:#eef2fb;--the:#fff;--chu:#0f172a;--mo:#64748b;--vien:#e2e8f5;--chinh:#2563eb;--la:#16a34a;--do:#dc2626;--cam:#b45309;--bong:0 10px 30px rgba(30,58,138,.10)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--nen);color:var(--chu);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.khung{max-width:780px;margin:0 auto;padding:0 14px 120px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.dau{background:linear-gradient(140deg,#0f766e,#2563eb);color:#fff;border-radius:0 0 26px 26px;margin:0 -14px;padding:16px 20px 20px;box-shadow:var(--bong)}
+.dau a{color:#fff;text-decoration:none;font-size:14px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.16)}
+.dau h1{font-size:22px;margin:14px 0 4px}.dau p{margin:0;opacity:.9;font-size:14px}
+.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:rgba(255,255,255,.2)}
+.chip.do{background:#fee2e2;color:#991b1b}
+h2{font-size:15px;margin:22px 4px 10px;color:#334155}
+.the{background:var(--the);border-radius:18px;box-shadow:var(--bong);padding:14px 16px;margin-bottom:12px}
+.viec{display:grid;grid-template-columns:32px 1fr;gap:8px 10px;padding:12px 0;border-top:1px solid var(--vien)}
+.viec:first-child{border-top:0}
+.viec input[type=checkbox]{width:22px;height:22px;margin-top:3px}
+.viec .nd{font-weight:600}
+.nhan{font-size:12.5px;color:var(--mo)}
+.nhan b{color:var(--chu)}
+.o{display:flex;flex-wrap:wrap;gap:8px;grid-column:2}
+.o label{font-size:12px;color:var(--mo);display:grid;gap:2px}
+.o select,.o input{border:1px solid var(--vien);border-radius:10px;padding:6px 8px;background:#fff;min-height:38px}
+.o .ma{min-width:280px;max-width:100%}
+.goi-y{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}
+.goi-y button{border:1px solid #bfdbfe;background:#eff6ff;border-radius:999px;padding:3px 10px;font-size:12.5px}
+.goi-y button.on{background:var(--chinh);color:#fff;border-color:var(--chinh)}
+.tt{font-size:12.5px;grid-column:2}
+.tt.da_ghi{color:var(--la)}.tt.loi,.tt.qua_ngay{color:var(--do)}.tt.dien_tap_ok,.tt.cho{color:var(--cam)}
+.nut{border:0;border-radius:14px;padding:12px 18px;font-weight:700;background:var(--chinh);color:#fff}
+.nut[disabled]{opacity:.5;cursor:default}
+.nut.phu{background:#e2e8f5;color:var(--chu)}
+.day{position:fixed;left:0;right:0;bottom:0;background:rgba(238,242,251,.95);backdrop-filter:blur(6px);padding:10px 14px;border-top:1px solid var(--vien)}
+.day>div{max-width:780px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.day small{color:var(--mo);flex:1}
+textarea{width:100%;border:1px solid var(--vien);border-radius:12px;padding:10px;min-height:52px}
+#tim button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--vien);background:none;padding:8px 4px}
+.mo{color:var(--mo);font-size:13px}
+#bao{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;display:none;max-width:92vw;z-index:9}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-top:1px solid var(--vien);text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<div class="khung">
+  <div class="dau">
+    <a href="index.html">‹ Trợ lý văn bản</a> <a href="kpi.html">📱 KPI một chạm</a>
+    <h1>🆕 KPI Mới</h1>
+    <p>Mỗi việc được nạp <b>cả hai nơi</b>: trang KPIPHONG (như KPI một chạm) và hệ thống «Kê khai và điều hành công việc» của cơ quan – ở đó chỉ ghi <b>bản nháp</b>, Sếp tự bấm «Hoàn thành» để trình chấm.</p>
+    <p style="margin-top:8px" id="trangThai">Đang tải…</p>
+  </div>
+
+  <h2>➕ Thêm việc trong ngày</h2>
+  <div class="the">
+    <textarea id="go" placeholder="Gõ vài chữ của việc đã làm, chọn việc gợi ý bên dưới…" oninput="clearTimeout(tim._t); tim._t = setTimeout(tim, 250)"></textarea>
+    <div id="tim"></div>
+  </div>
+
+  <h2>📋 Việc hôm nay <span class="mo" id="dem"></span></h2>
+  <div class="the" id="ds"><div class="mo">Đang tải…</div></div>
+
+  <h2>🛰 Robot ghi lên KPI cơ quan <span class="mo" id="ttRobot"></span></h2>
+  <div class="the"><div id="hang" class="mo">Chưa có việc nào.</div>
+    <div style="margin-top:10px"><button class="nut phu" onclick="chayLai()">↻ Ghi lại các việc đang chờ / lỗi</button></div></div>
+</div>
+<div class="day"><div><small id="tom">–</small><button class="nut" id="nutNap" onclick="nap()">Nạp cả hai nơi</button></div></div>
+<div id="bao" role="status"></div>
+
+<script src="assets/web-khung.js?v=f0407f7b61"></script>
+<script src="assets/web-chi-xem.js?v=d976b706a2"></script>
+<script>window.TEP_KPI_NL = "assets/kpi-netlify/";</script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => (s ?? "").toString().replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const so = v => (+v || 0).toLocaleString("vi-VN", {maximumFractionDigits: 3});
+const api = async (u, o) => { const r = await fetch(u, o); if(r.status === 401){ location.reload(); throw new Error("Chưa đăng nhập"); } return r.json(); };
+const post = (u, d) => api(u, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(d || {})});
+function bao(t){ const e = $("#bao"); e.textContent = t; e.style.display = "block"; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = "none", 6000); }
+
+const TEP = window.TEP_KPI_NL || "/api/kpi-netlify/tep/";   // logic.js + catalog.json của chính trang KPI cơ quan (bản web: assets/kpi-netlify/)
+const HAN = {gap: "Gấp – trong ngày", uutien: "Ưu tiên – 1 đến 3 ngày", bt: "Bình thường – từ 4 ngày"};
+const TT = {cho: "Chờ robot ghi", dien_tap_ok: "Diễn tập đạt (chưa lưu)", da_ghi: "Đã ghi bản nháp", loi: "Lỗi", qua_ngay: "Không ghi: ngày đã qua"};
+let D = null, N = null, CAT = [], goiY = () => [], CHON = new Set(), SUA = {}, TIMS = [];
+
+async function napDanhMuc(){
+  try {
+    const [m, c] = await Promise.all([import(new URL(TEP + "logic.js", location.href).href), fetch(TEP + "catalog.json").then(r => r.json())]);
+    if(Array.isArray(c)){ CAT = c; goiY = t => m.suggest(t, CAT, 3); }
+  } catch(e){ bao("Chưa tải được danh mục của trang KPI cơ quan – robot sẽ dùng gợi ý của chính trang khi ghi"); }
+}
+async function tai(){
+  [D, N] = await Promise.all([api("/api/kpi-ngay"), api("/api/kpi-netlify")]);
+  const cd = N.cai_dat, that = cd.che_do === "lam_that";
+  $("#trangThai").innerHTML = (that ? '<span class="chip do">LÀM THẬT</span> robot lưu bản nháp lên trang' : '<span class="chip">DIỄN TẬP</span> robot chỉ điền thử, chụp ảnh, không lưu')
+    + (N.tai_khoan ? ` · tài khoản ${esc(N.tai_khoan)}` : ' · <b>chưa khai tài khoản</b> (⚙ Cài đặt của trang chính)')
+    + (cd.nguoi_cham_ten ? ` · người chấm mặc định: ${esc(cd.nguoi_cham_ten.split("—")[0])}` : "");
+  ve(); veHang();
+  if(N.tinh_trang.dang_chay) setTimeout(tai, 3000);
+}
+const ds = () => D.goi_y.filter(x => x.trang_thai !== "bo" && D.ngay === N.hom_nay);
+const daGui = x => N.hang_cho.find(h => h.khoa === "kn:" + (x.khoa || "id" + x.id));
+function giaTri(x){
+  if(!SUA[x.id]){ const g = goiY(x.viec)[0]; SUA[x.id] = {code: g ? g.code : "", qty: x.so_luong || 1, han: N.cai_dat.han || "bt"}; }
+  return SUA[x.id];
+}
+function ve(){
+  if(D.ngay !== N.hom_nay){ $("#ds").innerHTML = '<div class="mo">Trang KPI cơ quan chỉ nhận việc của ngày hôm nay.</div>'; return; }
+  const v = ds();
+  $("#dem").textContent = v.length ? `(${v.length})` : "";
+  $("#ds").innerHTML = v.length ? v.map(x => {
+    const g = giaTri(x), gui = daGui(x), sg = goiY(x.viec), ma = CAT.find(c => c.code === g.code);
+    return `<div class="viec">
+      <input type="checkbox" ${gui ? "disabled" : ""} ${CHON.has(x.id) ? "checked" : ""} onchange="chon(${x.id}, this.checked)" aria-label="Chọn việc">
+      <div><div class="nd">${esc(x.viec)}</div>
+        <div class="nhan">KPIPHONG: <b>${esc(x.ma)}</b>${x.so_luong !== 1 ? " × " + so(x.so_luong) : ""} · ${x.trang_thai === "da_ghi" ? `đã nạp dòng ${x.dong}` : "chưa nạp"}${ma ? ` · KPI cơ quan: <b>${esc(ma.code)}</b> ${esc(ma.ten.slice(0, 70))}` : ""}</div></div>
+      ${gui ? `<div class="tt ${gui.trang_thai}">KPI cơ quan: ${TT[gui.trang_thai] || gui.trang_thai}${gui.code ? " · mã " + esc(gui.code) : ""}${gui.tb ? " – " + esc(gui.tb) : ""}</div>` : `
+      ${sg.length ? `<div class="goi-y">${sg.map(c => `<button class="${c.code === g.code ? "on" : ""}" onclick="dat(${x.id},'code','${esc(c.code)}')" title="${esc(c.ten)}"><b>${esc(c.code)}</b> ${esc(c.ten.slice(0, 40))}</button>`).join("")}</div>` : ""}
+      <div class="o">
+        <label>Mã KPI cơ quan<select class="ma" onchange="dat(${x.id},'code',this.value)"><option value="">– để robot lấy gợi ý của trang –</option>${CAT.map(c => `<option value="${esc(c.code)}" ${c.code === g.code ? "selected" : ""}>${esc(c.code)} – ${esc(c.ten.slice(0, 80))}</option>`).join("")}</select></label>
+        <label>Số lượng<input type="number" min="0.1" step="0.1" value="${g.qty}" style="width:90px" onchange="dat(${x.id},'qty',+this.value)"></label>
+        <label>Thời hạn<select onchange="dat(${x.id},'han',this.value)">${Object.entries(HAN).map(([k, t]) => `<option value="${k}" ${k === g.han ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      </div>`}
+    </div>`; }).join("") : '<div class="mo">Hôm nay chưa có việc nào. Gõ ở ô trên, hoặc dùng «KPI một chạm» để quét việc trong ngày.</div>';
+  tom();
+}
+function tom(){
+  const n = [...CHON].filter(id => ds().some(x => x.id === id && !daGui(x))).length;
+  $("#tom").textContent = n ? `Đã chọn ${n} việc · nạp KPIPHONG (việc chưa nạp) và ghi nháp lên KPI cơ quan` : "Tích chọn việc cần nạp";
+  $("#nutNap").disabled = !n;
+}
+function chon(id, co){ co ? CHON.add(id) : CHON.delete(id); tom(); }
+function dat(id, k, v){ SUA[id][k] = v; if(k === "code") ve(); }
+async function nap(){
+  const viec = ds().filter(x => CHON.has(x.id) && !daGui(x)).map(x => ({id: x.id, khoa: x.khoa || "", nd: x.viec, ...SUA[x.id]}));
+  if(!viec.length) return;
+  const that = N.cai_dat.che_do === "lam_that";
+  if(!confirm(`Nạp ${viec.length} việc:\n• KPIPHONG: các việc chưa nạp\n• KPI cơ quan: ${that ? "robot GHI BẢN NHÁP lên trang (Sếp tự trình chấm)" : "DIỄN TẬP – robot chỉ điền thử, không lưu"}\n\n` + viec.map((v, i) => `${i + 1}. ${v.nd.slice(0, 80)} [${v.code || "mã do trang gợi ý"}]`).join("\n"))) return;
+  $("#nutNap").disabled = true;
+  const r = await post("/api/kpi-netlify/nap", {viec});
+  bao(r.tb || r.loi); CHON.clear(); tai();
+}
+async function chayLai(){ const r = await post("/api/kpi-netlify/chay"); bao(r.tb || r.loi); setTimeout(tai, 1500); }
+function veHang(){
+  const h = N.hang_cho, t = N.tinh_trang;
+  $("#ttRobot").textContent = t.dang_chay ? "· đang chạy…" : t.tb ? "· " + t.tb : "";
+  $("#hang").innerHTML = h.length ? `<table><tr><th>Việc</th><th>Mã</th><th>Tình trạng</th></tr>${h.slice(0, 30).map(r => `<tr><td>${esc(r.nd.slice(0, 110))}<div class="mo">${esc(r.ngay)} · ${{kpi_moi: "KPI Mới", da_doc: "Văn bản đã đọc", vb_di: "Văn bản đi"}[r.nguon] || esc(r.nguon)}</div></td>
+      <td>${esc(r.code || "–")}</td><td class="tt ${r.trang_thai}" style="grid-column:auto">${TT[r.trang_thai] || esc(r.trang_thai)}${r.tb ? `<div class="mo">${esc(r.tb)}</div>` : ""}${r.anh ? ` <a href="/tep/anh-kpi-netlify/${encodeURIComponent(r.anh)}" target="_blank">🖼 ảnh</a>` : ""}</td></tr>`).join("")}</table>` : "Chưa có việc nào.";
+}
+async function tim(){
+  const s = $("#go").value.trim(); if(s.length < 2){ $("#tim").innerHTML = ""; return; }
+  const r = await api("/api/kpi-ngay/tim?q=" + encodeURIComponent(s)); if(s !== $("#go").value.trim()) return;
+  TIMS = r.slice(0, 6);
+  $("#tim").innerHTML = TIMS.map((x, i) => `<button onclick="chonTim(${i})">${esc(x.ten.slice(0, 120))}<br><small class="mo">${esc(x.nguon)} · ${esc(x.ma)}${x.so_luong !== 1 ? " × " + x.so_luong : ""}</small></button>`).join("");
+}
+async function chonTim(i){
+  const x = TIMS[i], r = await post("/api/kpi-ngay/them", {viec: x.ten, ma: x.ma, so_luong: x.so_luong, ma_cv: x.ma_cv});
+  if(r.loi){ bao(r.loi); return; }
+  $("#go").value = ""; $("#tim").innerHTML = ""; bao("Đã thêm – tích chọn rồi bấm «Nạp cả hai nơi»");
+  await tai(); const moi = ds().find(v => v.viec === x.ten && v.trang_thai === "moi"); if(moi){ CHON.add(moi.id); ve(); }
+}
+napDanhMuc().then(tai);
+</script>
+</body>
+</html>
