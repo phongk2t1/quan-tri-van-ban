@@ -655,11 +655,11 @@ main{padding-top:26px}
         <label>Tên đăng nhập<br><input id="nlTk" autocomplete="off" placeholder="vd: tenban.mttq" style="width:200px"></label>
         <label>Mật khẩu<br><input id="nlMk" type="password" autocomplete="new-password" style="width:200px"></label>
         <button class="btn" onclick="nlLuuTk()">💾 Lưu tài khoản</button>
-        <button class="btn" id="nlThu" onclick="nlThu()">🔑 Thử đăng nhập &amp; đọc danh sách người chấm</button>
+        <button class="btn" id="nlThu" onclick="nlThu()">🔑 Thử đăng nhập &amp; đọc danh sách lãnh đạo phụ trách</button>
       </div>
       <div class="mo" style="margin:6px 0 10px">Mật khẩu cất trong kho mật khẩu của máy (Keychain / Credential Manager), không hiện lại, không ghi nhật ký, không gửi lên Google hay trang web. Tài khoản đang dùng mật khẩu mặc định thì hãy đổi trên trang KPI trước.</div>
       <div style="display:flex;gap:14px;flex-wrap:wrap">
-        <label>Lãnh đạo chấm mặc định<br><select id="nlL1"></select></label>
+        <label>Lãnh đạo phụ trách mặc định<br><select id="nlL1"></select></label>
         <label>Thời hạn mặc định<br><select id="nlHan"><option value="gap">Gấp – trong ngày</option><option value="uutien">Ưu tiên – 1 đến 3 ngày</option><option value="bt">Bình thường – từ 4 ngày</option></select></label>
       </div>
       <label style="display:block;margin:10px 0 4px;cursor:pointer"><input type="checkbox" id="nlDaDoc"> Khi văn bản ở tab «Văn bản đã đọc» được <b>hoàn thành thật</b> trên dhtn → tự ghi 1 việc nháp lên KPI cơ quan</label>
@@ -932,7 +932,7 @@ main{padding-top:26px}
 </div>
 <div class="thong-bao" id="tb"></div>
 
-<script src="assets/web-khung.js?v=f0407f7b61"></script>
+<script src="assets/web-khung.js?v=64363e2a41"></script>
 <script src="assets/web-chi-xem.js?v=d976b706a2"></script>
 <script>
 let NHAN = {}, TAB = "dashboard", HIEN_TAI = null, TAB_TRUOC = "dashboard";
@@ -1450,7 +1450,7 @@ async function nlTai(){
   NL = await api("/api/kpi-netlify"); const cd = NL.cai_dat;
   $("#nlTrangThai").innerHTML = (cd.che_do === "lam_that" ? '<b style="color:var(--do)">Đang ở chế độ LÀM THẬT</b>' : "Đang ở chế độ <b>diễn tập</b>")
     + (NL.tai_khoan ? ` · tài khoản: <b>${esc(NL.tai_khoan)}</b>` : " · <b>chưa khai tài khoản</b>") + (NL.tinh_trang.tb ? ` · lượt gần nhất: ${esc(NL.tinh_trang.tb)}` : "");
-  $("#nlL1").innerHTML = '<option value="">– chưa chọn (bấm «Thử đăng nhập» để đọc danh sách) –</option>' + cd.ds_nguoi_cham.map(u => `<option value="${esc(u.id)}" ${u.id === cd.nguoi_cham ? "selected" : ""}>${esc(u.ten)}</option>`).join("");
+  $("#nlL1").innerHTML = '<option value="">Tự động (người trang KPI chọn sẵn / đầu danh sách)</option>' + cd.ds_nguoi_cham.map(u => `<option value="${esc(u.id)}" ${u.id === cd.nguoi_cham ? "selected" : ""}>${esc(u.ten)}</option>`).join("");
   $("#nlHan").value = cd.han; $("#nlDaDoc").checked = cd.tu_da_doc; $("#nlVbDi").checked = cd.tu_vb_di;
   document.querySelectorAll('input[name="nlCD"]').forEach(o => o.checked = o.value === cd.che_do);
   $("#nlDongY").checked = cd.che_do === "lam_that"; nlVeXN();
