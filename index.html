@@ -932,7 +932,7 @@ main{padding-top:26px}
 </div>
 <div class="thong-bao" id="tb"></div>
 
-<script src="assets/web-khung.js?v=64363e2a41"></script>
+<script src="assets/web-khung.js?v=3d87c09aba"></script>
 <script src="assets/web-chi-xem.js?v=d976b706a2"></script>
 <script>
 let NHAN = {}, TAB = "dashboard", HIEN_TAI = null, TAB_TRUOC = "dashboard";
@@ -1021,7 +1021,7 @@ function veDaDoc(){
   const hien = new Set(ds.filter(coThe).map(v => v.id)); [...HT_CHON].forEach(id => hien.has(id) || HT_CHON.delete(id));
   const cd = $("#htCheDo"); cd.textContent = that ? "Hoàn thành: LÀM THẬT" : "Hoàn thành: diễn tập"; cd.className = "chip" + (that ? " canh" : "");
   const nutC = $("#htNutChon"); nutC.disabled = !HT_CHON.size || HT.dang_chay; nutC.textContent = (that ? "Hoàn thành" : "▶ Diễn tập hoàn thành") + (HT_CHON.size ? ` ${HT_CHON.size} văn bản đã tích` : " văn bản đã tích (chưa tích ô nào)");
-  $("#dsMoi").innerHTML = `<table><tr><th style="width:30px" title="Tích từng văn bản muốn hoàn thành (không có nút chọn tất cả để tránh hoàn thành nhầm hàng loạt)">☑</th><th style="width:50px">STT</th><th>Số văn bản</th><th>Đơn vị ban hành</th><th>Tiêu đề văn bản</th><th>Hạn văn bản</th><th style="text-align:right">Dự thảo</th><th style="text-align:right">Hoàn thành</th></tr>` +
+  $("#dsMoi").innerHTML = `<table><tr><th style="width:30px" title="Tích từng văn bản muốn hoàn thành (không có nút chọn tất cả để tránh hoàn thành nhầm hàng loạt)">☑</th><th style="width:50px">STT</th><th>Số văn bản</th><th>Đơn vị ban hành</th><th>Tiêu đề văn bản</th><th>Hạn văn bản</th><th title="Dùng khi tự ghi KPI cơ quan lúc bấm «Hoàn thành» (bật trong ⚙ Cài đặt)">Lãnh đạo phụ trách</th><th title="Dùng khi tự ghi KPI cơ quan lúc bấm «Hoàn thành»">Yêu cầu thời hạn hoàn thành</th><th style="text-align:right">Dự thảo</th><th style="text-align:right">Hoàn thành</th></tr>` +
     ds.map((v,i) => `<tr class="dong" onclick="moChiTiet(${v.id})" style="${v.da_doc?'':'font-weight:600'}${v.hoan_thanh_tt==='da_hoan_thanh'?';background:#f1f8f3':''}">
       <td onclick="event.stopPropagation()">${coThe(v) ? `<input type="checkbox" ${HT_CHON.has(v.id) ? "checked" : ""} onclick="htChon(${v.id}, this.checked)">` : ""}</td>
       <td>${i+1}</td>
@@ -1032,8 +1032,26 @@ function veDaDoc(){
         ${v.tham_muu_luc? `<span class="mo">· tham mưu ${esc(v.tham_muu_luc.slice(11,16))}</span>`:''}
         ${v.kpi_luc? '<span class="tt tt-da_duyet">✓ KPI</span>':''}</div></td>
       <td style="white-space:nowrap">${hanVB(v)}</td>
+      ${oKpiCoQuan(v)}
       <td style="text-align:right;white-space:nowrap">${nutDuThao(v)}</td>
       <td style="text-align:right;white-space:nowrap" onclick="event.stopPropagation()">${nutHoanThanh(v, that)}</td></tr>`).join("") + `</table>`;
+}
+// Hai cột cho KPI cơ quan: chọn trước cho từng văn bản; khi «Hoàn thành» thật (và Cài đặt cho phép) robot ghi nháp với lựa chọn này
+const nlKhoa = v => "dd:" + (v.ma_nguon || v.id);
+function oKpiCoQuan(v){
+  if(!NL || v.hoan_thanh_tt === "da_hoan_thanh") return '<td></td><td></td>';
+  const c = NL.chon[nlKhoa(v)] || {l1: "", han: "gap"}, k = esc(nlKhoa(v)), cd = NL.cai_dat;
+  return `<td onclick="event.stopPropagation()"><select onchange="nlChon('${k}', this.value, null)" style="max-width:190px">
+      <option value="">Tự động${cd.nguoi_cham_ten ? " (" + esc(cd.nguoi_cham_ten.split("—")[0].trim()) + ")" : ""}</option>
+      ${cd.ds_nguoi_cham.map(u => `<option value="${esc(u.id)}" ${u.id === c.l1 ? "selected" : ""}>${esc(u.ten.split("—")[0].trim())}</option>`).join("")}</select></td>
+    <td onclick="event.stopPropagation()"><select onchange="nlChon('${k}', null, this.value)" style="max-width:220px">
+      ${[["gap", "Gấp: Bắt buộc hoàn thành trong ngày"], ["uutien", "Ưu tiên: Có thời hạn sau 01 đến 03 ngày"], ["bt", "Bình thường: sau từ 04 ngày trở lên"]].map(([m, t]) => `<option value="${m}" ${m === c.han ? "selected" : ""}>${t}</option>`).join("")}</select></td>`;
+}
+async function nlChon(khoa, l1, han){
+  const c = NL.chon[khoa] || {l1: "", han: "gap"}, moi = {khoa, l1: l1 ?? c.l1, han: han ?? c.han};
+  const r = await post("/api/kpi-netlify/chon", moi);
+  if(r.loi){ thongBao(r.loi); return; }
+  NL.chon[khoa] = {l1: moi.l1, han: moi.han};
 }
 // Văn bản còn hạn xử lý chưa hoàn thành: quá hạn (đỏ) → trong 3 ngày (cam) → trong 7 ngày; hạn xa hơn chỉ đếm
 function veHan(){
@@ -1497,7 +1515,7 @@ async function taiTongQuan(){
 
 async function taiLai(){
   await taiTongQuan();
-  if(TAB==="homnay"){ [DA_DOC, HT] = await Promise.all([api("/api/da-doc"), api("/api/hoan-thanh")]); veDaDoc(); }
+  if(TAB==="homnay"){ [DA_DOC, HT, NL] = await Promise.all([api("/api/da-doc"), api("/api/hoan-thanh"), api("/api/kpi-netlify").catch(() => NL)]); veDaDoc(); }
   if(TAB==="dashboard") await taiDashboard();
   if(TAB==="vanbandi") await taiVanBanDi();
   if(TAB==="dakenh") await dkTai();
