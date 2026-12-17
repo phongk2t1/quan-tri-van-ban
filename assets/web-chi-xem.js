@@ -19,7 +19,7 @@
   const URL_MAC_DINH = "https://script.google.com/macros/s/AKfycbyLNIpyMUpTcGeQdkrIdJtdESsVf9RbZATXyAX9WY507s-yg07VUJ2HFjRQUsoDPc5wZQ/exec";
   const CHI_XEM = "Tài khoản, mật khẩu và cài đặt chỉ đặt được trên máy đã cài phần mềm.";
   // nhóm chỉ làm trên máy (máy cũng tự từ chối nhóm này - xem app/lenh_web.py)
-  const CHI_MAY = /^(tai-khoan|pp\/tai-khoan|pp\/cau-hinh|pp\/quy-tac|tk-quan-tri|ai(\/|$)|dang-nhap|dong-bo-google|kpi\/google|kpi\/nhap-nguon|kho(\/|$)|khoi-dong-lai|dong-phan-mem|hoan-thanh\/cau-hinh|da-kenh\/(cau-hinh|zalo|thu|excel))/;
+  const CHI_MAY = /^(kpi-netlify\/(cau-hinh|tai-khoan|thu-dang-nhap|tep)|tai-khoan|pp\/tai-khoan|pp\/cau-hinh|pp\/quy-tac|tk-quan-tri|ai(\/|$)|dang-nhap|dong-bo-google|kpi\/google|kpi\/nhap-nguon|kho(\/|$)|khoi-dong-lai|dong-phan-mem|hoan-thanh\/cau-hinh|da-kenh\/(cau-hinh|zalo|thu|excel))/;
   const KHUNG = window.WEB_KHUNG || {};   // khung rỗng của từng API (tệp web-khung.js tự sinh) - dùng khi ảnh chụp chưa có phần đó
   const mangGoc = window.fetch.bind(window);
   const kho = {
