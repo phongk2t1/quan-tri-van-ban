@@ -69,7 +69,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;b
 <body>
 <div class="khung">
   <div class="dau">
-    <a href="index.html">‹ Trợ lý văn bản</a> <a href="kpi.html">📱 KPI một chạm</a>
+    <a href="lam-viec.html">‹ Trợ lý văn bản</a> <a href="kpi.html">📱 KPI một chạm</a>
     <h1>🆕 KPI Mới</h1>
     <p>Mỗi việc được nạp <b>cả hai nơi</b>: trang KPIPHONG (như KPI một chạm) và hệ thống «Kê khai và điều hành công việc» của cơ quan – ở đó chỉ ghi <b>bản nháp</b>, Sếp tự bấm «Hoàn thành» để trình chấm.</p>
     <p style="margin-top:8px" id="trangThai">Đang tải…</p>
@@ -91,7 +91,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;b
 <div class="day"><div><small id="tom">–</small><button class="nut" id="nutNap" onclick="nap()">Nạp cả hai nơi</button></div></div>
 <div id="bao" role="status"></div>
 
-<script src="assets/web-khung.js?v=af14cec357"></script>
+<script src="assets/web-khung.js?v=01408b0170"></script>
 <script src="assets/web-chi-xem.js?v=d976b706a2"></script>
 <script>window.TEP_KPI_NL = "assets/kpi-netlify/";</script>
 <script>
@@ -151,7 +151,7 @@ function oMa(x, g){
   const c = CAT.find(k => k.code === g.code), sg = goiY(x.viec);
   const nhan = g.dang_hoi ? '<span class="nguon">🤖 AI đang nhận diện…</span>' : {ai: '<span class="nguon">🤖 AI chọn</span>', tay: '<span class="nguon tay">Sếp chọn</span>', kpiphong: '<span class="nguon tay">theo mã KPIPHONG</span>', goi_y: '<span class="nguon tay">gợi ý của trang</span>'}[g.nguon] || "";
   let h = `<div class="ma-chon"><div class="dong"><div>${c ? `<div class="ten"><code>${esc(c.code)}</code>${esc(c.ten)} ${nhan}</div>
-      <div class="ly">${esc(c.donvi)} · ${esc(c.gio || "")} · ${esc(c.N || "")} · ${so(c.diem)} điểm / ${esc(c.donvi)}${laGio(c) ? ' · <span class="nguon gio">tính theo giờ: cần Trưởng Ban/CVP đồng ý trước – robot không tự kê</span>' : ""}</div>`
+      <div class="ly">${esc(c.donvi)} · ${esc(c.gio || "")} · ${esc(c.N || "")} · ${so(c.diem)} điểm / ${esc(c.donvi)}${laGio(c) ? ' · <span class="nguon gio">tính theo giờ: số giờ cần Trưởng Ban/CVP đồng ý trước</span>' : ""}</div>`
       : `<div class="ten">Chưa chọn mã ${nhan}</div>`}${g.ly_do ? `<div class="ly">💡 ${esc(g.ly_do)}</div>` : ""}</div>
     <button class="nut-nho" onclick="moChon(${x.id})">${MO[x.id] ? "Đóng" : "Đổi mã"}</button></div></div>`;
   if(!MO[x.id]) return h;
